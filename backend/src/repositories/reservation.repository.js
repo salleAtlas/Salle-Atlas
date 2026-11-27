@@ -31,7 +31,17 @@ async function countFutureActiveBySpace(spaceId) {
   });
 }
 
+async function findById(id) {
+  return Reservation.findById(id);
+}
+
+async function saveQrToken(id, token) {
+  return Reservation.findByIdAndUpdate(id, { $set: { qr_token: token } }, { returnDocument: 'after' });
+}
+
 module.exports = {
   sumOverlappingActivePeople,
   countFutureActiveBySpace,
+  findById,
+  saveQrToken,
 };
