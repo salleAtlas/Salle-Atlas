@@ -1,5 +1,16 @@
 const { body, validationResult } = require('express-validator');
 
+function handleValidationErrors(req, res, next) {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      error: 'Validation Error',
+      errors: errors.array(),
+    });
+  }
+  return next();
+}
+
 const validateRegister = [
   body('first_name')
     .trim()
@@ -20,16 +31,7 @@ const validateRegister = [
   body('phone')
     .optional()
     .trim(),
-  (req, res, next) => {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        error: 'Validation Error',
-        errors: errors.array(),
-      });
-    }
-    next();
-  },
+  handleValidationErrors,
 ];
 
 const validateLogin = [
@@ -41,19 +43,28 @@ const validateLogin = [
   body('password')
     .notEmpty()
     .withMessage('Password is required'),
-  (req, res, next) => {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        error: 'Validation Error',
-        errors: errors.array(),
-      });
-    }
-    next();
-  },
+  handleValidationErrors,
+];
+
+const validateForgotPassword = [
+  body('email')
+    .trim()
+    .isEmail()
+    .withMessage('Valid email is required')
+    .normalizeEmail(),
+  handleValidationErrors,
+];
+
+const validateResetPassword = [
+  body('password')
+    .isLength({ min: 8 })
+    .withMessage('Password must be at least 8 characters long'),
+  handleValidationErrors,
 ];
 
 module.exports = {
   validateRegister,
   validateLogin,
+  validateForgotPassword,
+  validateResetPassword,
 };
