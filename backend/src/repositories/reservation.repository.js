@@ -19,6 +19,28 @@ async function sumOverlappingActivePeople(spaceId, start, end, now = new Date())
   return taken;
 }
 
+async function consumeQr(id, ref) {
+  return Reservation.findOneAndUpdate(
+    {
+      _id: id,
+      reference_code: ref,
+      status: ReservationStatus.CONFIRMED,
+      qr_used: false,
+    },
+    {
+      qr_used: true,
+      qr_used_at: new Date(),
+    },
+    { returnDocument: 'after' }
+  ).populate('client_id space_id');
+}
+
+async function findById(id) {
+  return Reservation.findById(id).populate('client_id space_id');
+}
+
 module.exports = {
   sumOverlappingActivePeople,
+  consumeQr,
+  findById,
 };
