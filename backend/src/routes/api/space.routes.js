@@ -4,6 +4,7 @@ const {
   getAvailableSpaces,
   getRoomDetails,
   getPublicSettings,
+  listActiveEquipments,
 } = require('../../controllers/api/space.controller');
 
 const router = express.Router();
@@ -11,5 +12,6 @@ const router = express.Router();
 router.get('/spaces/settings', getPublicSettings);
 router.get('/spaces/available', validateSearchQuery, getAvailableSpaces);
 router.get('/rooms/:id', getRoomDetails);
+router.get('/equipments', listActiveEquipments);
 
 module.exports = router;

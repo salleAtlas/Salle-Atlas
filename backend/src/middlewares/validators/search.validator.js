@@ -21,6 +21,29 @@ const validateSearchQuery = [
     .isInt({ min: 1 })
     .withMessage('Duration must be a positive integer')
     .toInt(),
+  query('minCapacity')
+    .optional({ values: 'falsy' })
+    .isInt({ min: 1 })
+    .withMessage('minCapacity must be a positive integer')
+    .toInt(),
+  query('maxPrice')
+    .optional({ values: 'falsy' })
+    .isFloat({ gt: 0 })
+    .withMessage('maxPrice must be greater than 0')
+    .toFloat(),
+  query('equipments')
+    .optional({ values: 'falsy' })
+    .custom((value) => {
+      const items = Array.isArray(value)
+        ? value.flatMap((v) => String(v || '').split(','))
+        : String(value || '').split(',');
+      const tokens = items.map((s) => s.trim()).filter(Boolean);
+      const objectIdRegex = /^[0-9a-fA-F]{24}$/;
+      if (tokens.some((id) => !objectIdRegex.test(id))) {
+        throw new Error('equipments must contain valid ObjectIds');
+      }
+      return true;
+    }),
   (req, res, next) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {

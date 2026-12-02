@@ -1,0 +1,14 @@
+.filters-card {
+  padding: 0.25rem 0.75rem;
+}
+
+.filters-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.reset-btn {
+  height: 56px;
+}

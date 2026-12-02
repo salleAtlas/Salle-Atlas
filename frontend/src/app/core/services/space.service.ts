@@ -4,11 +4,15 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Room } from '../models/room.model';
 import { OpenSpace } from '../models/open-space.model';
+import { Equipment } from '../models/equipment.model';
 
 export interface SearchSpacesParams {
   date: string;
   start: string;
   duration: number;
+  minCapacity?: number | null;
+  maxPrice?: number | null;
+  equipments?: string[];
 }
 
 export interface SearchSlot {
@@ -61,14 +65,28 @@ export class SpaceService {
   }
 
   getAvailableSpaces(params: SearchSpacesParams): Observable<AvailableSpacesResponse> {
-    const httpParams = new HttpParams()
+    let httpParams = new HttpParams()
       .set('date', params.date)
       .set('start', params.start)
       .set('duration', String(params.duration));
 
+    if (params.minCapacity !== undefined && params.minCapacity !== null && params.minCapacity > 0) {
+      httpParams = httpParams.set('minCapacity', String(params.minCapacity));
+    }
+    if (params.maxPrice !== undefined && params.maxPrice !== null && params.maxPrice > 0) {
+      httpParams = httpParams.set('maxPrice', String(params.maxPrice));
+    }
+    if (Array.isArray(params.equipments) && params.equipments.length > 0) {
+      httpParams = httpParams.set('equipments', params.equipments.join(','));
+    }
+
     return this.http.get<AvailableSpacesResponse>(`${this.apiUrl}/spaces/available`, {
       params: httpParams,
     });
+  }
+
+  getActiveEquipments(): Observable<{ equipments: Equipment[] }> {
+    return this.http.get<{ equipments: Equipment[] }>(`${this.apiUrl}/equipments`);
   }
 
   getRoomById(id: string): Observable<{ room: Room }> {

@@ -67,6 +67,12 @@
     </mat-card-content>
   </mat-card>
 
+  <app-search-filters
+    [equipments]="equipments"
+    [initialFilters]="activeFilters"
+    (filtersChange)="onFiltersChange($event)"
+  ></app-search-filters>
+
   <app-search-results
     [rooms]="rooms"
     [openSpace]="openSpace"
