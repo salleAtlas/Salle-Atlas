@@ -1,0 +1,94 @@
+<section class="details-page">
+  <div class="top-bar">
+    <a mat-button routerLink="/search" [queryParams]="backQueryParams">
+      <mat-icon>arrow_back</mat-icon>
+      <span>Back to Search</span>
+    </a>
+  </div>
+
+  @if (isLoading) {
+    <div class="state-box">
+      <mat-spinner diameter="44"></mat-spinner>
+      <p>Loading room details...</p>
+    </div>
+  } @else if (errorMessage) {
+    <mat-card class="error-card">
+      <mat-card-content class="state-box">
+        <mat-icon class="error-icon">error_outline</mat-icon>
+        <h2>{{ errorMessage }}</h2>
+        <a mat-flat-button color="primary" routerLink="/search" [queryParams]="backQueryParams">
+          Return to Search
+        </a>
+      </mat-card-content>
+    </mat-card>
+  } @else if (room) {
+    <mat-card class="room-card">
+      @if (room.photos && room.photos.length > 0) {
+        <div class="gallery">
+          @for (photo of room.photos; track $index) {
+            <img [src]="getPhotoUrl(photo)" [alt]="room.name" class="gallery-img" />
+          }
+        </div>
+      } @else {
+        <div class="gallery-placeholder">
+          <mat-icon>meeting_room</mat-icon>
+          <span>No photos uploaded</span>
+        </div>
+      }
+
+      <mat-card-header>
+        <mat-card-title>{{ room.name }}</mat-card-title>
+        <mat-card-subtitle>
+          Capacity: {{ room.capacity }} people &middot; {{ room.price_per_hour }} DT/h
+        </mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <p class="description">{{ room.description }}</p>
+
+        <mat-divider></mat-divider>
+
+        <h3 class="section-heading">Included Equipments</h3>
+        @if (room.equipments && room.equipments.length > 0) {
+          <ul class="equipment-list">
+            @for (eq of room.equipments; track $index) {
+              <li>
+                @if (isEquipmentObject(eq)) {
+                  <strong>{{ eq.name }}</strong>
+                  @if (eq.description) {
+                    <span class="eq-desc"> — {{ eq.description }}</span>
+                  }
+                } @else {
+                  <span>{{ eq }}</span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">No specific equipments listed for this room.</p>
+        }
+
+        @if (hasSlotParams) {
+          <mat-divider></mat-divider>
+          <div class="slot-summary">
+            <div>
+              <h3>Selected Slot Summary</h3>
+              <p>
+                {{ slotDate }} &middot; {{ slotStart }} &rarr; {{ computedSlotEnd }} ({{ slotDuration }}h)
+              </p>
+              <p class="total-price">Estimated Total: {{ estimatedTotal }} DT</p>
+            </div>
+            <a
+              mat-flat-button
+              color="primary"
+              routerLink="/booking/confirm"
+              [queryParams]="bookingQueryParams"
+            >
+              Book this Room
+            </a>
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+</section>
