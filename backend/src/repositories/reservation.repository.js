@@ -29,24 +29,14 @@ async function sumOverlappingActivePeople(spaceId, start, end, now = new Date())
   return taken;
 }
 
-async function consumeQr(id, ref) {
-  return Reservation.findOneAndUpdate(
-    {
-      _id: id,
-      reference_code: ref,
-      status: ReservationStatus.CONFIRMED,
-      qr_used: false,
-    },
-    {
-      qr_used: true,
-      qr_used_at: new Date(),
-    },
-    { returnDocument: 'after' }
-  ).populate('client_id space_id');
-}
-
-async function findById(id) {
-  return Reservation.findById(id).populate('client_id space_id');
+// C2 helper: rooms are booked whole (one party at a time), unlike the open space's
+// shared seat pool, so this returns a boolean rather than a summed people count.
+async function hasOverlappingActive(spaceId, start, end, now = new Date()) {
+  const existing = await Reservation.exists({
+    space_id: spaceId,
+    ...activeOverlapFilter(start, end, now),
+  });
+  return Boolean(existing);
 }
 
 async function findBookedRoomIdsInSlot(start, end, now = new Date()) {
@@ -75,8 +65,7 @@ async function createPending(data) {
 
 module.exports = {
   sumOverlappingActivePeople,
-  consumeQr,
-  findById,
+  hasOverlappingActive,
   findBookedRoomIdsInSlot,
   findSpaceById,
   existsByReferenceCode,
