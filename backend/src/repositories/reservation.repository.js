@@ -5,17 +5,23 @@ const { ReservationStatus } = require('../models/enums');
 
 const SPACE_MODELS_BY_TYPE = { room: Room, open_space: OpenSpace };
 
+function activeOverlapFilter(start, end, now = new Date()) {
+  return {
+    start_time: { $lt: new Date(end) },
+    end_time: { $gt: new Date(start) },
+    $or: [
+      { status: ReservationStatus.CONFIRMED },
+      { status: ReservationStatus.PENDING, pending_expires_at: { $gt: now } },
+    ],
+  };
+}
+
 async function sumOverlappingActivePeople(spaceId, start, end, now = new Date()) {
   const [{ taken = 0 } = {}] = await Reservation.aggregate([
     {
       $match: {
         space_id: spaceId,
-        start_time: { $lt: new Date(end) },
-        end_time: { $gt: new Date(start) },
-        $or: [
-          { status: ReservationStatus.CONFIRMED },
-          { status: ReservationStatus.PENDING, pending_expires_at: { $gt: now } },
-        ],
+        ...activeOverlapFilter(start, end, now),
       },
     },
     { $group: { _id: null, taken: { $sum: '$number_of_people' } } },
@@ -28,17 +34,16 @@ async function sumOverlappingActivePeople(spaceId, start, end, now = new Date())
 async function hasOverlappingActive(spaceId, start, end, now = new Date()) {
   const existing = await Reservation.exists({
     space_id: spaceId,
+    ...activeOverlapFilter(start, end, now),
+  });
+  return Boolean(existing);
+}
+
 async function findBookedRoomIdsInSlot(start, end, now = new Date()) {
   return Reservation.distinct('space_id', {
     space_type: 'room',
-    start_time: { $lt: new Date(end) },
-    end_time: { $gt: new Date(start) },
-    $or: [
-      { status: ReservationStatus.CONFIRMED },
-      { status: ReservationStatus.PENDING, pending_expires_at: { $gt: now } },
-    ],
+    ...activeOverlapFilter(start, end, now),
   });
-  return Boolean(existing);
 }
 
 // C2 helper: looks the booked space up through the right discriminator model so
@@ -61,8 +66,8 @@ async function createPending(data) {
 module.exports = {
   sumOverlappingActivePeople,
   hasOverlappingActive,
+  findBookedRoomIdsInSlot,
   findSpaceById,
   existsByReferenceCode,
   createPending,
-  findBookedRoomIdsInSlot,
 };
