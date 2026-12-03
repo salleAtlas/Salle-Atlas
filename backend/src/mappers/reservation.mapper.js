@@ -13,6 +13,9 @@ function toReservationDto(doc) {
     total_amount: doc.total_amount,
     status: doc.status,
     pending_expires_at: doc.pending_expires_at,
+  };
+}
+
 function toQrDto(reservation, qrStatus, image) {
   if (!reservation) return null;
   return {

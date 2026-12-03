@@ -27,6 +27,8 @@ async function updateById(id, data) {
 
 async function deleteById(id) {
   return Room.findByIdAndDelete(id);
+}
+
 async function findActiveExcludingIds(excludedIds = [], filters = {}) {
   const query = { space_type: 'room', is_active: true };
   if (excludedIds.length > 0) {

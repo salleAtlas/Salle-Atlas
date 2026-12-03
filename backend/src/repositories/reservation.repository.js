@@ -57,6 +57,8 @@ async function expirePendingReservations(now = new Date()) {
     },
     { $set: { status: ReservationStatus.EXPIRED } }
   );
+}
+
 async function findBookedRoomIdsInSlot(start, end, now = new Date()) {
   return Reservation.distinct('space_id', {
     space_type: 'room',
@@ -81,28 +83,64 @@ async function createPending(data) {
   return Reservation.create(data);
 }
 
-async function findById(id) {
-  return Reservation.findById(id);
+async function countFutureActiveBySpace(spaceId, now = new Date()) {
+  return Reservation.countDocuments({
+    space_id: spaceId,
+    end_time: { $gt: now },
+    $or: [
+      { status: ReservationStatus.CONFIRMED },
+      { status: ReservationStatus.PENDING, pending_expires_at: { $gt: now } },
+    ],
+  });
+}
+
+async function hasOverlappingActive(spaceId, start, end, now = new Date()) {
+  return Boolean(
+    await Reservation.exists({
+      space_id: spaceId,
+      ...activeOverlapFilter(start, end, now),
+    })
+  );
 }
 
 async function saveQrToken(id, token) {
   return Reservation.findByIdAndUpdate(id, { $set: { qr_token: token } }, { returnDocument: 'after' });
 }
 
+async function consumeQrAtomically(id, ref, now = new Date()) {
+  return Reservation.findOneAndUpdate(
+    {
+      _id: id,
+      reference_code: ref,
+      status: ReservationStatus.CONFIRMED,
+      qr_used: false,
+    },
+    { $set: { qr_used: true, qr_used_at: now } },
+    { returnDocument: 'after' }
+  )
+    .populate('client_id', 'first_name last_name email')
+    .populate('space_id', 'name space_type');
+}
+
+async function findByIdPopulated(id) {
+  return Reservation.findById(id)
+    .populate('client_id', 'first_name last_name email')
+    .populate('space_id', 'name space_type');
+}
+
 module.exports = {
   sumOverlappingActivePeople,
-  countFutureActiveBySpace,
   findById,
-  saveQrToken,
-module.exports = {
-  sumOverlappingActivePeople,
-  findById,
+  findByIdPopulated,
   confirmReservation,
   expireReservation,
   expirePendingReservations,
   countFutureActiveBySpace,
+  hasOverlappingActive,
   findBookedRoomIdsInSlot,
   findSpaceById,
   existsByReferenceCode,
   createPending,
+  saveQrToken,
+  consumeQrAtomically,
 };
