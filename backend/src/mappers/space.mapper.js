@@ -27,8 +27,6 @@ function toRoomDto(doc) {
     is_active: doc.is_active,
     capacity: doc.capacity,
     price_per_hour: doc.price_per_hour,
-    photos: doc.photos,
-    equipments: doc.equipments,
     photos: Array.isArray(doc.photos) ? doc.photos : [],
     equipments,
   };

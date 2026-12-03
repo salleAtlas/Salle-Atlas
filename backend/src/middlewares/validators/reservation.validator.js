@@ -1,4 +1,4 @@
-const { body, validationResult } = require('express-validator');
+const { body, param, validationResult } = require('express-validator');
 
 const validateCreateReservation = [
   body('space_id')
@@ -28,9 +28,6 @@ const validateCreateReservation = [
   },
 ];
 
-module.exports = { validateCreateReservation };
-const { param, validationResult } = require('express-validator');
-
 const validateReservationId = [
   param('id').isMongoId().withMessage('Identifiant de reservation invalide'),
   (req, res, next) => {
@@ -40,4 +37,4 @@ const validateReservationId = [
   },
 ];
 
-module.exports = { validateReservationId };
+module.exports = { validateCreateReservation, validateReservationId };

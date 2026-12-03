@@ -1,5 +1,6 @@
 const { CreateReservationDto } = require('../../dtos/reservation.dto');
 const reservationService = require('../../services/reservation.service');
+const qrService = require('../../services/qr.service');
 
 async function createReservation(req, res, next) {
   try {
@@ -13,9 +14,6 @@ async function createReservation(req, res, next) {
     return next(err);
   }
 }
-
-module.exports = { createReservation };
-const qrService = require('../../services/qr.service');
 
 function handleError(res, next, err) {
   if (!err.status) return next(err);
@@ -54,6 +52,7 @@ async function getQrPdf(req, res, next) {
 }
 
 module.exports = {
+  createReservation,
   getQr,
   getQrPng,
   getQrPdf,

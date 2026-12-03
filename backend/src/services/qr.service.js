@@ -80,9 +80,36 @@ async function getQrPdf(reservationId, clientId) {
   return { pdf, reference };
 }
 
+async function validateEntry(resId, ref) {
+  const consumed = await reservationRepository.consumeQrAtomically(resId, ref, new Date());
+  if (consumed) {
+    return { valid: true, message: 'Entree validee.', reservation: consumed };
+  }
+
+  const existing = await reservationRepository.findByIdPopulated(resId);
+  if (!existing || existing.reference_code !== ref) {
+    return { valid: false, message: 'Reservation introuvable.', reservation: null };
+  }
+
+  if (existing.status !== ReservationStatus.CONFIRMED) {
+    return {
+      valid: false,
+      message: `Statut invalide (${existing.status}).`,
+      reservation: existing,
+    };
+  }
+
+  if (existing.qr_used) {
+    return { valid: false, message: 'QR deja utilise.', reservation: existing };
+  }
+
+  return { valid: false, message: 'Entree refusee.', reservation: existing };
+}
+
 module.exports = {
   getQrStatus,
   generateQr,
   getQrPng,
   getQrPdf,
+  validateEntry,
 };
