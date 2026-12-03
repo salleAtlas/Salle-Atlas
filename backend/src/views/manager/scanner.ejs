@@ -1,0 +1,31 @@
+<div class="section-header">
+  <h1 class="section-title">Scanner QR d'entree</h1>
+</div>
+
+<div class="content-card">
+  <div id="qr-reader" style="max-width: 380px; margin-bottom: 16px;"></div>
+
+  <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;">
+    <button id="start-btn" type="button" class="btn btn-primary">
+      <i class="bi bi-camera-video"></i> Demarrer la camera
+    </button>
+    <button id="stop-btn" type="button" class="btn btn-secondary" hidden>
+      <i class="bi bi-stop-circle"></i> Arreter
+    </button>
+  </div>
+
+  <div class="form-group" style="max-width: 380px; margin-bottom: 0;">
+    <label class="form-label" for="file-input">Ou importer une image / PDF</label>
+    <input id="file-input" type="file" class="form-control" accept="image/*,application/pdf" />
+  </div>
+</div>
+
+<div class="content-card">
+  <div id="result-box">
+    <p class="sub-note" style="margin-top: 0;">En attente d'un scan QR...</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="/js/scanner-client.js"></script>
