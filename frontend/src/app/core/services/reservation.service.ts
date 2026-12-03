@@ -27,10 +27,26 @@ export interface MyReservationsRangeResponse {
   reservations: ClientReservationItem[];
 }
 
+export interface CreateReservationPayload {
+  space_id: string;
+  space_type: 'room' | 'open_space';
+  start_time: string;
+  end_time: string;
+  number_of_people: number;
+}
+
+export interface CreateReservationResponse {
+  reservation: Reservation;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReservationService {
   private http = inject(HttpClient);
   private apiUrl = environment.apiUrl;
+
+  createReservation(payload: CreateReservationPayload): Observable<CreateReservationResponse> {
+    return this.http.post<CreateReservationResponse>(`${this.apiUrl}/reservations`, payload);
+  }
 
   getMyReservations(status: ReservationTab = 'upcoming'): Observable<MyReservationsResponse> {
     const params = new HttpParams().set('status', status);

@@ -5,6 +5,8 @@ import {
   ReservationService,
   MyReservationsResponse,
   MyReservationsRangeResponse,
+  CreateReservationPayload,
+  CreateReservationResponse,
 } from './reservation.service';
 import { environment } from '../../../environments/environment';
 
@@ -82,6 +84,44 @@ describe('ReservationService', () => {
         r.params.get('to') === to
     );
     expect(req.request.method).toBe('GET');
+    req.flush(mockResponse);
+  });
+
+  it('createReservation(payload) should send POST /api/reservations with exact snake_case payload', () => {
+    const payload: CreateReservationPayload = {
+      space_id: 'room-42',
+      space_type: 'room',
+      start_time: '2030-05-15T10:00:00.000Z',
+      end_time: '2030-05-15T12:00:00.000Z',
+      number_of_people: 2,
+    };
+
+    const mockResponse: CreateReservationResponse = {
+      reservation: {
+        _id: 'res-1',
+        client_id: 'client-1',
+        space_id: 'room-42',
+        reference_code: 'REF-1001',
+        space_type: 'room',
+        date: '2030-05-15',
+        start_time: '2030-05-15T10:00:00.000Z',
+        end_time: '2030-05-15T12:00:00.000Z',
+        number_of_people: 2,
+        unit_price_snapshot: 15,
+        total_amount: 30,
+        status: 'PENDING',
+        pending_expires_at: '2030-05-15T10:10:00.000Z',
+        qr_used: false,
+      },
+    };
+
+    service.createReservation(payload).subscribe((res) => {
+      expect(res).toEqual(mockResponse);
+    });
+
+    const req = httpTesting.expectOne(`${environment.apiUrl}/reservations`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(payload);
     req.flush(mockResponse);
   });
 });
