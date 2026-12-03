@@ -2,7 +2,9 @@ const request = require('supertest');
 const app = require('../src/app');
 const Room = require('../src/models/room.model');
 const Client = require('../src/models/client.model');
+const OpenSpace = require('../src/models/open_space.model');
 const Reservation = require('../src/models/reservation.model');
+const calendarService = require('../src/services/calendar.service');
 
 const MANAGER_CREDENTIALS = { email: process.env.MANAGER_EMAIL, password: process.env.MANAGER_PASSWORD };
 
@@ -105,5 +107,79 @@ describe('G2 - Manager per-room calendar', () => {
   test('reservation detail 404s for an unknown id', async () => {
     const res = await agent.get('/manager/reservations/000000000000000000000000');
     expect(res.statusCode).toBe(404);
+  });
+});
+
+describe('G3 - Manager open space day overview', () => {
+  let agent;
+
+  beforeAll(async () => {
+    agent = await loginAsManager();
+  });
+
+  test('page requires manager auth', async () => {
+    const res = await request(app).get('/manager/calendar/open-space?date=2030-03-01');
+    expect(res.statusCode).toBe(302);
+  });
+
+  test('rejects a malformed date', async () => {
+    const res = await agent.get('/manager/calendar/open-space?date=not-a-date');
+    expect(res.statusCode).toBe(400);
+  });
+
+  test('page renders with seats and peak occupancy for the day', async () => {
+    const openSpace = await OpenSpace.findOne();
+    await makeReservation({
+      space_id: openSpace._id,
+      space_type: 'open_space',
+      start: new Date('2030-03-05T09:00:00.000Z'),
+      end: new Date('2030-03-05T11:00:00.000Z'),
+      number_of_people: 4,
+    });
+    await makeReservation({
+      space_id: openSpace._id,
+      space_type: 'open_space',
+      start: new Date('2030-03-05T10:00:00.000Z'),
+      end: new Date('2030-03-05T12:00:00.000Z'),
+      number_of_people: 3,
+    });
+
+    const res = await agent.get('/manager/calendar/open-space?date=2030-03-05');
+    expect(res.statusCode).toBe(200);
+    expect(res.text).toContain(String(openSpace.total_seats));
+    // the two bookings overlap 10:00-11:00, so peak occupancy is 4 + 3 = 7
+    expect(res.text).toContain('7');
+  });
+});
+
+describe('calendar.service - peak occupancy sweep line (unit)', () => {
+  test('computes the correct peak when three bookings partially overlap', async () => {
+    const openSpace = await OpenSpace.findOne();
+    await makeReservation({
+      space_id: openSpace._id,
+      space_type: 'open_space',
+      start: new Date('2031-01-10T08:00:00.000Z'),
+      end: new Date('2031-01-10T10:00:00.000Z'),
+      number_of_people: 5,
+    });
+    await makeReservation({
+      space_id: openSpace._id,
+      space_type: 'open_space',
+      start: new Date('2031-01-10T09:00:00.000Z'),
+      end: new Date('2031-01-10T12:00:00.000Z'),
+      number_of_people: 6,
+    });
+    await makeReservation({
+      space_id: openSpace._id,
+      space_type: 'open_space',
+      start: new Date('2031-01-10T11:00:00.000Z'),
+      end: new Date('2031-01-10T13:00:00.000Z'),
+      number_of_people: 2,
+    });
+    // overlap windows: [8-9]=5, [9-10]=5+6=11, [10-11]=6, [11-12]=6+2=8, [12-13]=2 -> peak is 11
+
+    const overview = await calendarService.getOpenSpaceDayOverview('2031-01-10');
+    expect(overview.peak_occupancy).toBe(11);
+    expect(overview.reservations).toHaveLength(3);
   });
 });
