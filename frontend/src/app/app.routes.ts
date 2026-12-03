@@ -8,6 +8,22 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/reservations/reservation-details/reservation-details.component').then(
         (m) => m.ReservationDetailsComponent
+    path: '',
+    redirectTo: 'search',
+    pathMatch: 'full',
+  },
+  {
+    path: 'search',
+    loadComponent: () =>
+      import('./features/spaces/search/search.component').then(
+        (m) => m.SearchComponent
+      ),
+  },
+  {
+    path: 'rooms/:id',
+    loadComponent: () =>
+      import('./features/spaces/room-details/room-details.component').then(
+        (m) => m.RoomDetailsComponent
       ),
   },
   {
