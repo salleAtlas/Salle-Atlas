@@ -1,0 +1,25 @@
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+
+<style>
+  #room-calendar .fc-event { cursor: pointer; }
+</style>
+
+<div class="section-header">
+  <h1 class="section-title">Calendrier — <%= room.name %> (capacite <%= room.capacity %>)</h1>
+</div>
+
+<div class="content-card">
+  <div id="room-calendar"></div>
+</div>
+
+<div id="reservationModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Detail de la reservation</h3>
+      <button type="button" class="btn-close" onclick="document.getElementById('reservationModal').classList.remove('open')">&times;</button>
+    </div>
+    <div id="reservationModalBody">Chargement...</div>
+  </div>
+</div>
+
+<script src="/js/calendar-room-client.js" data-room-id="<%= room._id %>"></script>

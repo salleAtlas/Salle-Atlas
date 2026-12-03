@@ -1,0 +1,36 @@
+<div class="section-header">
+  <h1 class="section-title">Open Space — Occupation du <%= overview.date %></h1>
+</div>
+
+<div class="content-card">
+  <form method="GET" action="/manager/calendar/open-space" style="display:flex; gap:12px; align-items:flex-end; margin-bottom:20px;">
+    <div class="form-group" style="margin-bottom:0;">
+      <label class="form-label" for="date">Date</label>
+      <input type="date" id="date" name="date" class="form-control" value="<%= overview.date %>">
+    </div>
+    <button type="submit" class="btn btn-primary">Voir</button>
+  </form>
+
+  <p><strong>Capacite totale :</strong> <%= overview.total_seats %> places</p>
+  <p><strong>Pic d'occupation :</strong> <%= overview.peak_occupancy %> / <%= overview.total_seats %></p>
+
+  <% if (overview.reservations.length === 0) { %>
+    <p style="color: #7d756d; font-size: 14px;">Aucune reservation sur cette date.</p>
+  <% } else { %>
+    <table class="preview-table">
+      <thead>
+        <tr><th>Horaire</th><th>Personnes</th><th>Reference</th><th>Statut</th></tr>
+      </thead>
+      <tbody>
+        <% overview.reservations.forEach(function (r) { %>
+          <tr>
+            <td><%= new Date(r.start).toISOString().slice(11, 16) %> - <%= new Date(r.end).toISOString().slice(11, 16) %></td>
+            <td><%= r.extendedProps.number_of_people %></td>
+            <td><%= r.extendedProps.reference_code %></td>
+            <td><%= r.extendedProps.status %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  <% } %>
+</div>

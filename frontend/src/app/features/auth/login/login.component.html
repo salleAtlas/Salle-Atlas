@@ -1,0 +1,57 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <h2 class="auth-title">Connexion</h2>
+
+    @if (errorMessage) {
+      <div class="alert alert-error" role="alert">
+        {{ errorMessage }}
+      </div>
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label class="form-label" for="email">Email</label>
+        <input
+          id="email"
+          type="email"
+          class="form-input"
+          formControlName="email"
+          placeholder="email@exemple.com"
+        />
+        @if (loginForm.get('email')?.touched && loginForm.get('email')?.hasError('required')) {
+          <div class="field-error">L'email est obligatoire.</div>
+        }
+        @if (loginForm.get('email')?.touched && loginForm.get('email')?.hasError('email')) {
+          <div class="field-error">Veuillez entrer un email valide.</div>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Mot de passe</label>
+        <input
+          id="password"
+          type="password"
+          class="form-input"
+          formControlName="password"
+          placeholder="Votre mot de passe"
+        />
+        @if (loginForm.get('password')?.touched && loginForm.get('password')?.hasError('required')) {
+          <div class="field-error">Le mot de passe est obligatoire.</div>
+        }
+      </div>
+
+      <button
+        type="submit"
+        class="btn-primary"
+        [disabled]="isLoading || loginForm.invalid"
+      >
+        {{ isLoading ? 'Connexion...' : 'Se connecter' }}
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      <a routerLink="/forgot-password" class="auth-footer-main">Mot de passe oublié ?</a>
+      <span>Pas de compte ? <a routerLink="/register">Créer un compte</a></span>
+    </div>
+  </div>
+</div>

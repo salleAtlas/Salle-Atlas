@@ -1,0 +1,15 @@
+<div class="alert <%= result.valid ? 'alert-success' : 'alert-danger' %>">
+  <strong><%= result.message %></strong>
+</div>
+
+<% if (result.reservation) { %>
+  <div style="display: grid; gap: 6px; font-size: 0.92rem;">
+    <p><strong>Reference :</strong> <%= result.reservation.reference_code %></p>
+    <p><strong>Client :</strong> <%= result.reservation.client_id?.first_name %> <%= result.reservation.client_id?.last_name %></p>
+    <p><strong>Espace :</strong> <%= result.reservation.space_id?.name || result.reservation.space_type %></p>
+    <p><strong>Date :</strong> <%= result.reservation.date %> (<%= result.reservation.number_of_people %> pers.)</p>
+    <% if (result.reservation.qr_used_at) { %>
+      <p><strong>Valide le :</strong> <%= new Date(result.reservation.qr_used_at).toLocaleString('fr-FR') %></p>
+    <% } %>
+  </div>
+<% } %>
