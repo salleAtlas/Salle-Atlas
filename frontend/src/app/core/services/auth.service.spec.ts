@@ -106,4 +106,26 @@ describe('AuthService', () => {
     expect(service.currentUser()).toBeNull();
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
   });
+
+  it('forgotPassword should send POST to /api/auth/forgot-password', () => {
+    service.forgotPassword('alice@example.com').subscribe((res) => {
+      expect(res.message).toContain('reset link');
+    });
+
+    const req = httpTesting.expectOne(`${environment.apiUrl}/auth/forgot-password`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ email: 'alice@example.com' });
+    req.flush({ message: 'If an account exists with this email, a password reset link has been sent.' });
+  });
+
+  it('resetPassword should send POST to /api/auth/reset-password/:token', () => {
+    service.resetPassword('abc-token', 'newpassword123').subscribe((res) => {
+      expect(res.message).toBe('Password has been reset successfully');
+    });
+
+    const req = httpTesting.expectOne(`${environment.apiUrl}/auth/reset-password/abc-token`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ password: 'newpassword123' });
+    req.flush({ message: 'Password has been reset successfully' });
+  });
 });

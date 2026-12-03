@@ -29,6 +29,10 @@ export interface LoginResponse {
   client: Client;
 }
 
+export interface MessageResponse {
+  message: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -63,6 +67,16 @@ export class AuthService {
         this.saveStoredClient(res.client);
       })
     );
+  }
+
+  forgotPassword(email: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.apiUrl}/forgot-password`, { email });
+  }
+
+  resetPassword(token: string, password: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.apiUrl}/reset-password/${token}`, {
+      password,
+    });
   }
 
   logout(): void {

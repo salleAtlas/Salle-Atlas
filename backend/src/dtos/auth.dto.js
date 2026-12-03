@@ -15,7 +15,22 @@ class LoginClientDto {
   }
 }
 
+class ForgotPasswordDto {
+  constructor({ email } = {}) {
+    this.email = String(email || '').trim().toLowerCase();
+  }
+}
+
+class ResetPasswordDto {
+  constructor({ token, password } = {}) {
+    this.token = String(token || '').trim();
+    this.password = String(password || '');
+  }
+}
+
 module.exports = {
   RegisterClientDto,
   LoginClientDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
 };

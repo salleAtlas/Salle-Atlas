@@ -76,7 +76,7 @@ describe('RegisterComponent', () => {
     component.onSubmit();
 
     expect(mockAuthService.register).toHaveBeenCalled();
-    expect(component.successMessage).toContain('Account created successfully');
+    expect(component.successMessage).toContain('Compte créé avec succès');
     expect(component.errorMessage).toBe('');
   });
 
@@ -95,7 +95,7 @@ describe('RegisterComponent', () => {
 
     component.onSubmit();
 
-    expect(component.errorMessage).toContain('already registered');
+    expect(component.errorMessage).toContain('déjà utilisé');
     expect(component.successMessage).toBe('');
   });
 });
