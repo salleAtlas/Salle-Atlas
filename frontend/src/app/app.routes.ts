@@ -1,6 +1,34 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
+  {
+    path: '',
+    redirectTo: 'search',
+    pathMatch: 'full',
+  },
+  {
+    path: 'reservations/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/reservations/reservation-details/reservation-details.component').then(
+        (m) => m.ReservationDetailsComponent
+      ),
+  },
+  {
+    path: 'search',
+    loadComponent: () =>
+      import('./features/spaces/search/search.component').then(
+        (m) => m.SearchComponent
+      ),
+  },
+  {
+    path: 'rooms/:id',
+    loadComponent: () =>
+      import('./features/spaces/room-details/room-details.component').then(
+        (m) => m.RoomDetailsComponent
+      ),
+  },
   {
     path: 'register',
     loadComponent: () =>
@@ -27,6 +55,19 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/auth/reset-password/reset-password.component').then(
         (m) => m.ResetPasswordComponent
+    path: 'payment-success',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/booking/payment-success/payment-success.component').then(
+        (m) => m.PaymentSuccessComponent
+      ),
+  },
+  {
+    path: 'payment-failed',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/booking/payment-failed/payment-failed.component').then(
+        (m) => m.PaymentFailedComponent
       ),
   },
 ];

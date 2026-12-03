@@ -1,0 +1,99 @@
+@if (isLoading) {
+  <div class="state-box" aria-label="Searching available spaces">
+    <mat-spinner diameter="44"></mat-spinner>
+    <p>Checking availability...</p>
+  </div>
+} @else if (hasSearched && rooms.length === 0 && !openSpace) {
+  <mat-card class="empty-card">
+    <mat-card-content class="state-box">
+      <mat-icon class="empty-icon">event_busy</mat-icon>
+      <h3>No spaces available for this time slot</h3>
+      <p>Try choosing a different start time, shorter duration, or another date.</p>
+    </mat-card-content>
+  </mat-card>
+} @else if (hasSearched) {
+  @if (openSpace) {
+    <mat-card class="open-space-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar class="open-space-avatar">groups</mat-icon>
+        <mat-card-title>{{ openSpace.name }}</mat-card-title>
+        <mat-card-subtitle>Shared Open Space</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <p class="description">{{ openSpace.description }}</p>
+        <div class="meta-row">
+          <span class="meta-item">
+            <mat-icon>event_seat</mat-icon>
+            {{ openSpace.remaining_seats ?? openSpace.total_seats }} / {{ openSpace.total_seats }} remaining seats
+          </span>
+          <span class="price-tag">{{ openSpace.price_per_hour_per_seat }} DT/h/seat</span>
+        </div>
+      </mat-card-content>
+
+      <mat-card-actions align="end">
+        <a
+          mat-flat-button
+          color="primary"
+          routerLink="/booking/confirm"
+          [queryParams]="getBookingQueryParams(openSpace._id, 'open_space')"
+        >
+          Book Seat(s)
+        </a>
+      </mat-card-actions>
+    </mat-card>
+  }
+
+  @if (rooms.length > 0) {
+    <h2 class="section-title">Private Rooms ({{ rooms.length }})</h2>
+    <div class="rooms-grid">
+      @for (room of rooms; track room._id) {
+        <mat-card class="room-card">
+          @if (getRoomCoverUrl(room); as coverUrl) {
+            <img mat-card-image [src]="coverUrl" [alt]="room.name" class="room-cover" />
+          } @else {
+            <div class="room-placeholder">
+              <mat-icon>meeting_room</mat-icon>
+            </div>
+          }
+
+          <mat-card-header>
+            <mat-card-title>{{ room.name }}</mat-card-title>
+            <mat-card-subtitle>{{ room.capacity }} people &middot; {{ room.price_per_hour }} DT/h</mat-card-subtitle>
+          </mat-card-header>
+
+          <mat-card-content>
+            <p class="description">{{ room.description }}</p>
+
+            @if (room.equipments && room.equipments.length > 0) {
+              <mat-chip-set aria-label="Included equipments" class="chips">
+                @for (eq of room.equipments; track $index) {
+                  <mat-chip>{{ getEquipmentName(eq) }}</mat-chip>
+                }
+              </mat-chip-set>
+            }
+          </mat-card-content>
+
+          <mat-card-actions class="card-actions">
+            <a
+              mat-stroked-button
+              color="primary"
+              [routerLink]="['/rooms', room._id]"
+              [queryParams]="slotQueryParams"
+            >
+              View Details
+            </a>
+            <a
+              mat-flat-button
+              color="primary"
+              routerLink="/booking/confirm"
+              [queryParams]="getBookingQueryParams(room._id, 'room')"
+            >
+              Reserve
+            </a>
+          </mat-card-actions>
+        </mat-card>
+      }
+    </div>
+  }
+}
