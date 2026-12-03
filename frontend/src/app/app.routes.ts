@@ -8,6 +8,14 @@ export const routes: Routes = [
     pathMatch: 'full',
   },
   {
+    path: 'my-reservations',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/reservations/my-reservations/my-reservations.component').then(
+        (m) => m.MyReservationsComponent
+      ),
+  },
+  {
     path: 'reservations/:id',
     canActivate: [authGuard],
     loadComponent: () =>

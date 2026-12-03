@@ -154,12 +154,27 @@ async function findByIdPopulated(id) {
     .populate('space_id', 'name space_type');
 }
 
+async function findClientConfirmedByTab(clientId, tab = 'upcoming', now = new Date()) {
+  const isPast = tab === 'past';
+  const filter = {
+    client_id: clientId,
+    status: ReservationStatus.CONFIRMED,
+    end_time: isPast ? { $lt: now } : { $gte: now },
+  };
+  const sortOrder = isPast ? -1 : 1;
+
+  return Reservation.find(filter)
+    .populate('space_id', 'name space_type')
+    .sort({ start_time: sortOrder });
+}
+
 module.exports = {
   sumOverlappingActivePeople,
   getConfirmedInRange,
   getSpaces,
   findById,
   findByIdPopulated,
+  findClientConfirmedByTab,
   confirmReservation,
   expireReservation,
   expirePendingReservations,

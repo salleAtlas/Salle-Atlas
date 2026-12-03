@@ -1,4 +1,4 @@
-const { body, param, validationResult } = require('express-validator');
+const { body, param, query, validationResult } = require('express-validator');
 
 const validateCreateReservation = [
   body('space_id')
@@ -37,4 +37,20 @@ const validateReservationId = [
   },
 ];
 
-module.exports = { validateCreateReservation, validateReservationId };
+const validateListMyReservations = [
+  query('status')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isIn(['upcoming', 'past'])
+    .withMessage('status must be "upcoming" or "past"'),
+  (req, res, next) => {
+    const errors = validationResult(req);
+    if (errors.isEmpty()) return next();
+    return res.status(400).json({
+      error: errors.array().map((e) => e.msg).join(', '),
+      errors: errors.array(),
+    });
+  },
+];
+
+module.exports = { validateCreateReservation, validateReservationId, validateListMyReservations };

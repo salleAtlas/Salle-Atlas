@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const { ReservationStatus } = require('../models/enums');
 const reservationRepository = require('../repositories/reservation.repository');
 const settingService = require('./setting.service');
-const { toReservationDto } = require('../mappers/reservation.mapper');
+const { toReservationDto, toClientReservationListDto } = require('../mappers/reservation.mapper');
 
 const PENDING_TTL_MS = 10 * 60 * 1000; // B7/D1 contract: a PENDING reservation holds the slot for 10 minutes
 const MS_PER_HOUR = 60 * 60 * 1000;
@@ -92,6 +92,20 @@ async function createPendingReservation({ client_id, space_id, space_type, start
   return toReservationDto(created);
 }
 
+async function listClientReservations(clientId, dto, now = new Date()) {
+  const tab = dto?.status || 'upcoming';
+  if (tab !== 'upcoming' && tab !== 'past') {
+    throw Object.assign(new Error('status must be "upcoming" or "past"'), { status: 400 });
+  }
+
+  const docs = await reservationRepository.findClientConfirmedByTab(clientId, tab, now);
+  return {
+    status: tab,
+    reservations: toClientReservationListDto(docs, now),
+  };
+}
+
 module.exports = {
   createPendingReservation,
+  listClientReservations,
 };
