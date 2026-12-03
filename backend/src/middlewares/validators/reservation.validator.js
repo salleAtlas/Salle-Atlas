@@ -43,13 +43,37 @@ const validateListMyReservations = [
     .trim()
     .isIn(['upcoming', 'past'])
     .withMessage('status must be "upcoming" or "past"'),
+  query('from')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isISO8601()
+    .withMessage('"from" must be a valid ISO8601 date'),
+  query('to')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isISO8601()
+    .withMessage('"to" must be a valid ISO8601 date'),
   (req, res, next) => {
     const errors = validationResult(req);
-    if (errors.isEmpty()) return next();
-    return res.status(400).json({
-      error: errors.array().map((e) => e.msg).join(', '),
-      errors: errors.array(),
-    });
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        error: errors.array().map((e) => e.msg).join(', '),
+        errors: errors.array(),
+      });
+    }
+    const hasFrom = Boolean(req.query.from && String(req.query.from).trim());
+    const hasTo = Boolean(req.query.to && String(req.query.to).trim());
+    if (hasFrom !== hasTo) {
+      return res.status(400).json({
+        error: 'Both "from" and "to" query parameters are required together',
+      });
+    }
+    if (hasFrom && hasTo && new Date(req.query.from) > new Date(req.query.to)) {
+      return res.status(400).json({
+        error: '"from" must be before or equal to "to"',
+      });
+    }
+    return next();
   },
 ];
 

@@ -172,6 +172,17 @@ async function findClientConfirmedByTab(clientId, tab = 'upcoming', now = new Da
     .sort({ start_time: sortOrder });
 }
 
+async function findClientConfirmedByRange(clientId, from, to) {
+  return Reservation.find({
+    client_id: clientId,
+    status: ReservationStatus.CONFIRMED,
+    start_time: { $lte: new Date(to) },
+    end_time: { $gte: new Date(from) },
+  })
+    .populate('space_id', 'name space_type')
+    .sort({ start_time: 1 });
+}
+
 module.exports = {
   sumOverlappingActivePeople,
   getConfirmedInRange,
@@ -179,6 +190,7 @@ module.exports = {
   findById,
   findByIdPopulated,
   findClientConfirmedByTab,
+  findClientConfirmedByRange,
   confirmReservation,
   expireReservation,
   expirePendingReservations,
