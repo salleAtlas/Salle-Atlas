@@ -40,4 +40,20 @@ export const routes: Routes = [
         (m) => m.LoginComponent
       ),
   },
+  {
+    path: 'payment-success',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/booking/payment-success/payment-success.component').then(
+        (m) => m.PaymentSuccessComponent
+      ),
+  },
+  {
+    path: 'payment-failed',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/booking/payment-failed/payment-failed.component').then(
+        (m) => m.PaymentFailedComponent
+      ),
+  },
 ];

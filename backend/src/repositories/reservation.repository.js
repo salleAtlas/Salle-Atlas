@@ -19,11 +19,34 @@ async function sumOverlappingActivePeople(spaceId, start, end, now = new Date())
   return taken;
 }
 
-async function countFutureActiveBySpace(spaceId) {
-  const now = new Date();
-  return Reservation.countDocuments({
-    space_id: spaceId,
-    end_time: { $gt: now },
+async function findById(id) {
+  return Reservation.findById(id);
+}
+
+async function confirmReservation(id) {
+  return Reservation.findByIdAndUpdate(
+    id,
+    { $set: { status: ReservationStatus.CONFIRMED } },
+    { new: true }
+  );
+}
+
+async function expireReservation(id) {
+  return Reservation.findOneAndUpdate(
+    { _id: id, status: ReservationStatus.PENDING },
+    { $set: { status: ReservationStatus.EXPIRED } },
+    { new: true }
+  );
+}
+
+async function expirePendingReservations(now = new Date()) {
+  return Reservation.updateMany(
+    {
+      status: ReservationStatus.PENDING,
+      pending_expires_at: { $lte: now },
+    },
+    { $set: { status: ReservationStatus.EXPIRED } }
+  );
 async function findBookedRoomIdsInSlot(start, end, now = new Date()) {
   return Reservation.distinct('space_id', {
     space_type: 'room',
@@ -51,6 +74,10 @@ module.exports = {
   saveQrToken,
 module.exports = {
   sumOverlappingActivePeople,
+  findById,
+  confirmReservation,
+  expireReservation,
+  expirePendingReservations,
   countFutureActiveBySpace,
   findBookedRoomIdsInSlot,
 };
