@@ -29,26 +29,34 @@ async function sumOverlappingActivePeople(spaceId, start, end, now = new Date())
   return taken;
 }
 
-async function consumeQr(id, ref) {
-  return Reservation.findOneAndUpdate(
-    {
-      _id: id,
-      reference_code: ref,
-      status: ReservationStatus.CONFIRMED,
-      qr_used: false,
-    },
-    {
-      qr_used: true,
-      qr_used_at: new Date(),
-    },
-    { returnDocument: 'after' }
-  ).populate('client_id space_id');
-}
-
 async function findById(id) {
-  return Reservation.findById(id).populate('client_id space_id');
+  return Reservation.findById(id);
 }
 
+async function confirmReservation(id) {
+  return Reservation.findByIdAndUpdate(
+    id,
+    { $set: { status: ReservationStatus.CONFIRMED } },
+    { new: true }
+  );
+}
+
+async function expireReservation(id) {
+  return Reservation.findOneAndUpdate(
+    { _id: id, status: ReservationStatus.PENDING },
+    { $set: { status: ReservationStatus.EXPIRED } },
+    { new: true }
+  );
+}
+
+async function expirePendingReservations(now = new Date()) {
+  return Reservation.updateMany(
+    {
+      status: ReservationStatus.PENDING,
+      pending_expires_at: { $lte: now },
+    },
+    { $set: { status: ReservationStatus.EXPIRED } }
+  );
 async function findBookedRoomIdsInSlot(start, end, now = new Date()) {
   return Reservation.distinct('space_id', {
     space_type: 'room',
@@ -73,10 +81,26 @@ async function createPending(data) {
   return Reservation.create(data);
 }
 
+async function findById(id) {
+  return Reservation.findById(id);
+}
+
+async function saveQrToken(id, token) {
+  return Reservation.findByIdAndUpdate(id, { $set: { qr_token: token } }, { returnDocument: 'after' });
+}
+
 module.exports = {
   sumOverlappingActivePeople,
-  consumeQr,
+  countFutureActiveBySpace,
   findById,
+  saveQrToken,
+module.exports = {
+  sumOverlappingActivePeople,
+  findById,
+  confirmReservation,
+  expireReservation,
+  expirePendingReservations,
+  countFutureActiveBySpace,
   findBookedRoomIdsInSlot,
   findSpaceById,
   existsByReferenceCode,
