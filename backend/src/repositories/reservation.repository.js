@@ -37,6 +37,8 @@ async function consumeQr(id, ref) {
 
 async function findById(id) {
   return Reservation.findById(id).populate('client_id space_id');
+}
+
 async function findBookedRoomIdsInSlot(start, end, now = new Date()) {
   return Reservation.distinct('space_id', {
     space_type: 'room',
