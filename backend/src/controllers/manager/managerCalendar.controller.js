@@ -19,6 +19,16 @@ async function getRoomReservationsJson(req, res, next) {
   }
 }
 
+async function showOpenSpaceCalendar(req, res, next) {
+  try {
+    const dateStr = req.query.date || new Date().toISOString().slice(0, 10);
+    const overview = await calendarService.getOpenSpaceDayOverview(dateStr);
+    res.render('manager/calendar/open-space', { overview });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function getReservationDetail(req, res, next) {
   try {
     const reservation = await calendarService.getReservationDetail(req.params.id);
@@ -31,5 +41,6 @@ async function getReservationDetail(req, res, next) {
 module.exports = {
   showRoomCalendar,
   getRoomReservationsJson,
+  showOpenSpaceCalendar,
   getReservationDetail,
 };

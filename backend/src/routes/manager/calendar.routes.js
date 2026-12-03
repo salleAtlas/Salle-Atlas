@@ -2,6 +2,7 @@ const router = require('express').Router();
 const {
   showRoomCalendar,
   getRoomReservationsJson,
+  showOpenSpaceCalendar,
   getReservationDetail,
 } = require('../../controllers/manager/managerCalendar.controller');
 
@@ -10,8 +11,8 @@ const {
 //   /manager/calendar/...        (pages)
 //   /manager/api/rooms/:id/...   (JSON feed for FullCalendar)
 //   /manager/reservations/:id    (JSON detail popup)
-// G3 (open-space availability) adds its own /manager/calendar/open-space route here.
 router.get('/calendar/rooms/:roomId', showRoomCalendar);
+router.get('/calendar/open-space', showOpenSpaceCalendar);
 router.get('/api/rooms/:roomId/reservations', getRoomReservationsJson);
 router.get('/reservations/:id', getReservationDetail);
 
