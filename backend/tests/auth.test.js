@@ -1,8 +1,9 @@
 const request = require('supertest');
 const app = require('../src/app');
 const Client = require('../src/models/client.model');
+const emailService = require('../src/services/email.service');
 
-describe('Auth API (US A1 & A2 - Registration & Login)', () => {
+describe('Auth API (US A1, A2 & A4 - Auth & Password Reset)', () => {
   const validClient = {
     first_name: 'John',
     last_name: 'Doe',
@@ -143,6 +144,110 @@ describe('Auth API (US A1 & A2 - Registration & Login)', () => {
         .expect(401);
 
       expect(res.body.error).toBe('Invalid or expired token');
+    });
+  });
+
+  describe('US A4: Password Reset', () => {
+    let rawResetToken = '';
+    const newPassword = 'newpassword123';
+
+    it('POST /api/auth/forgot-password should return 400 for invalid email format', async () => {
+      const res = await request(app)
+        .post('/api/auth/forgot-password')
+        .send({ email: 'not-an-email' })
+        .expect(400);
+
+      expect(res.body.error).toBe('Validation Error');
+    });
+
+    it('POST /api/auth/forgot-password should return 200 without sending email for unknown address', async () => {
+      const sendSpy = jest.spyOn(emailService, 'sendPasswordResetEmail');
+
+      const res = await request(app)
+        .post('/api/auth/forgot-password')
+        .send({ email: 'unknown@example.com' })
+        .expect(200);
+
+      expect(res.body.message).toBeDefined();
+      expect(sendSpy).not.toHaveBeenCalled();
+      sendSpy.mockRestore();
+    });
+
+    it('POST /api/auth/forgot-password should store reset token and send reset email', async () => {
+      const sendSpy = jest.spyOn(emailService, 'sendPasswordResetEmail');
+
+      const res = await request(app)
+        .post('/api/auth/forgot-password')
+        .send({ email: validClient.email })
+        .expect(200);
+
+      expect(res.body.message).toBeDefined();
+      expect(sendSpy).toHaveBeenCalledTimes(1);
+
+      const [toEmail, firstName, resetUrl] = sendSpy.mock.calls[0];
+      expect(toEmail).toBe(validClient.email.toLowerCase());
+      expect(firstName).toBe(validClient.first_name);
+      expect(resetUrl).toContain('/reset-password/');
+
+      rawResetToken = resetUrl.split('/reset-password/')[1];
+      expect(rawResetToken.length).toBeGreaterThan(20);
+
+      const updated = await Client.findOne({ email: validClient.email });
+      expect(updated.reset_token).toBeTruthy();
+      expect(updated.reset_token).not.toBe(rawResetToken);
+      expect(updated.reset_token_expires).toBeInstanceOf(Date);
+
+      sendSpy.mockRestore();
+    });
+
+    it('POST /api/auth/reset-password/:token should return 400 for short password', async () => {
+      const res = await request(app)
+        .post(`/api/auth/reset-password/${rawResetToken}`)
+        .send({ password: '123' })
+        .expect(400);
+
+      expect(res.body.error).toBe('Validation Error');
+    });
+
+    it('POST /api/auth/reset-password/:token should return 400 for invalid token', async () => {
+      const res = await request(app)
+        .post('/api/auth/reset-password/invalid-token-value')
+        .send({ password: newPassword })
+        .expect(400);
+
+      expect(res.body.error).toBe('Invalid or expired reset token');
+    });
+
+    it('POST /api/auth/reset-password/:token should update password, clear token, and allow login', async () => {
+      const res = await request(app)
+        .post(`/api/auth/reset-password/${rawResetToken}`)
+        .send({ password: newPassword })
+        .expect(200);
+
+      expect(res.body.message).toBe('Password has been reset successfully');
+
+      const updated = await Client.findOne({ email: validClient.email });
+      expect(updated.reset_token).toBeNull();
+      expect(updated.reset_token_expires).toBeNull();
+
+      await request(app)
+        .post('/api/auth/login')
+        .send({ email: validClient.email, password: validClient.password })
+        .expect(401);
+
+      await request(app)
+        .post('/api/auth/login')
+        .send({ email: validClient.email, password: newPassword })
+        .expect(200);
+    });
+
+    it('POST /api/auth/reset-password/:token should reject reusing an already used token', async () => {
+      const res = await request(app)
+        .post(`/api/auth/reset-password/${rawResetToken}`)
+        .send({ password: 'anotherpassword123' })
+        .expect(400);
+
+      expect(res.body.error).toBe('Invalid or expired reset token');
     });
   });
 });

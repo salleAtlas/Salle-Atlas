@@ -1,38 +1,20 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    RouterLink,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-    MatProgressSpinnerModule,
-  ],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
 })
 export class RegisterComponent {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
-  private router = inject(Router);
 
-  hidePassword = true;
   isLoading = false;
   errorMessage = '';
   successMessage = '';
@@ -66,18 +48,18 @@ export class RegisterComponent {
     this.authService.register(payload).subscribe({
       next: () => {
         this.isLoading = false;
-        this.successMessage = 'Account created successfully! You can now log in.';
+        this.successMessage = 'Compte créé avec succès ! Vous pouvez maintenant vous connecter.';
       },
       error: (err) => {
         this.isLoading = false;
         if (err.status === 409) {
-          this.errorMessage = 'This email address is already registered. Please try logging in instead.';
+          this.errorMessage = 'Cet email est déjà utilisé.';
         } else if (err.error?.errors && Array.isArray(err.error.errors)) {
           this.errorMessage = err.error.errors.map((e: any) => e.msg).join(', ');
         } else if (err.error?.error) {
           this.errorMessage = err.error.error;
         } else {
-          this.errorMessage = 'An error occurred during registration. Please try again.';
+          this.errorMessage = 'Une erreur est survenue lors de l’inscription.';
         }
       },
     });
