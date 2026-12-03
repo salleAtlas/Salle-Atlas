@@ -1,4 +1,5 @@
 const { transporter, MAIL_FROM } = require('../config/mail.config');
+const nodemailer = require('nodemailer');
 
 function escapeHtml(value) {
   return String(value || '')
@@ -37,26 +38,25 @@ async function sendPasswordResetEmail(toEmail, firstName, resetUrl) {
   return transporter.sendMail(mailOptions);
 }
 
-module.exports = {
-  sendPasswordResetEmail,
 function getTransporter() {
-  let nodemailer;
-  try {
-    nodemailer = require('nodemailer');
-  } catch (err) {
-    return null;
+  if (process.env.NODE_ENV === 'test') {
+    return transporter;
   }
 
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'localhost',
-    port: Number(process.env.SMTP_PORT) || 1025,
-    auth: process.env.SMTP_USER
-      ? {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS || '',
-        }
-      : undefined,
-  });
+  if (process.env.SMTP_HOST || process.env.SMTP_USER) {
+    return nodemailer.createTransport({
+      host: process.env.SMTP_HOST || 'localhost',
+      port: Number(process.env.SMTP_PORT) || 1025,
+      auth: process.env.SMTP_USER
+        ? {
+            user: process.env.SMTP_USER,
+            pass: process.env.SMTP_PASS || '',
+          }
+        : undefined,
+    });
+  }
+
+  return transporter;
 }
 
 async function sendReceiptEmail(reservation, payment, client, customTransporter) {
@@ -64,31 +64,35 @@ async function sendReceiptEmail(reservation, payment, client, customTransporter)
     return { sent: false, reason: 'missing_client_email' };
   }
 
-  const transporter = customTransporter || getTransporter();
-  if (!transporter) {
+  const activeTransporter = customTransporter || getTransporter();
+  if (!activeTransporter) {
     return { sent: false, reason: 'mailer_not_configured' };
   }
 
-  const from = process.env.MAIL_FROM || process.env.EMAIL_FROM || 'no-reply@salleatlas.test';
+  const from = process.env.MAIL_FROM || process.env.EMAIL_FROM || MAIL_FROM;
   const ref = reservation.reference_code || '';
   const amount = payment && payment.amount != null ? payment.amount : reservation.total_amount;
   const dateStr = reservation.date || '';
+  const clientName =
+    client.full_name ||
+    [client.first_name, client.last_name].filter(Boolean).join(' ') ||
+    'Client';
 
   const html = `
     <div style="font-family: Arial, sans-serif; color: #222; max-width: 560px; margin: 0 auto;">
       <h2>Reçu de paiement - Salle Atlas</h2>
-      <p>Bonjour ${client.full_name || 'Client'},</p>
+      <p>Bonjour ${escapeHtml(clientName)},</p>
       <p>Votre paiement a bien été confirmé.</p>
       <table style="width: 100%; border-collapse: collapse; margin-top: 12px;">
-        <tr><td style="padding: 6px 0;"><strong>Référence :</strong></td><td>${ref}</td></tr>
-        <tr><td style="padding: 6px 0;"><strong>Date :</strong></td><td>${dateStr}</td></tr>
-        <tr><td style="padding: 6px 0;"><strong>Montant payé :</strong></td><td>${amount} DT</td></tr>
+        <tr><td style="padding: 6px 0;"><strong>Référence :</strong></td><td>${escapeHtml(ref)}</td></tr>
+        <tr><td style="padding: 6px 0;"><strong>Date :</strong></td><td>${escapeHtml(dateStr)}</td></tr>
+        <tr><td style="padding: 6px 0;"><strong>Montant payé :</strong></td><td>${escapeHtml(String(amount))} DT</td></tr>
       </table>
       <p style="margin-top: 16px;">Merci pour votre réservation.</p>
     </div>
   `;
 
-  const info = await transporter.sendMail({
+  const info = await activeTransporter.sendMail({
     from,
     to: client.email,
     subject: `Reçu de paiement - ${ref}`,
@@ -103,19 +107,23 @@ async function sendQrEmail(reservation, client, qrBuffer, customTransporter) {
     return { sent: false, reason: 'missing_client_email' };
   }
 
-  const transporter = customTransporter || getTransporter();
-  if (!transporter) {
+  const activeTransporter = customTransporter || getTransporter();
+  if (!activeTransporter) {
     return { sent: false, reason: 'mailer_not_configured' };
   }
 
-  const from = process.env.MAIL_FROM || process.env.EMAIL_FROM || 'no-reply@salleatlas.test';
+  const from = process.env.MAIL_FROM || process.env.EMAIL_FROM || MAIL_FROM;
   const ref = reservation.reference_code || '';
+  const clientName =
+    client.full_name ||
+    [client.first_name, client.last_name].filter(Boolean).join(' ') ||
+    'Client';
 
   const html = `
     <div style="font-family: Arial, sans-serif; color: #222; max-width: 560px; margin: 0 auto;">
       <h2>Votre QR Code d'accès - Salle Atlas</h2>
-      <p>Bonjour ${client.full_name || 'Client'},</p>
-      <p>Voici votre QR code pour la réservation <strong>${ref}</strong>.</p>
+      <p>Bonjour ${escapeHtml(clientName)},</p>
+      <p>Voici votre QR code pour la réservation <strong>${escapeHtml(ref)}</strong>.</p>
       <p>Présentez ce code à l'entrée le jour de votre réservation.</p>
       <img src="cid:reservation-qr" alt="QR Code" style="width: 220px; height: 220px; margin-top: 12px;" />
     </div>
@@ -130,7 +138,7 @@ async function sendQrEmail(reservation, client, qrBuffer, customTransporter) {
     });
   }
 
-  const info = await transporter.sendMail({
+  const info = await activeTransporter.sendMail({
     from,
     to: client.email,
     subject: `Votre QR Code d'accès - ${ref}`,
@@ -142,6 +150,7 @@ async function sendQrEmail(reservation, client, qrBuffer, customTransporter) {
 }
 
 module.exports = {
+  sendPasswordResetEmail,
   getTransporter,
   sendReceiptEmail,
   sendQrEmail,

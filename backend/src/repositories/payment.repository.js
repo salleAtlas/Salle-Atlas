@@ -33,9 +33,6 @@ async function getPaidRevenueBetween(fromDate, toDate) {
   return rows;
 }
 
-module.exports = {
-  getPaidRevenueBetween,
-
 async function upsertPaymentForReservation(reservationId, data) {
   return Payment.findOneAndUpdate(
     { reservation_id: reservationId },
@@ -61,6 +58,7 @@ async function updateByStripeSessionId(sessionId, updates) {
 }
 
 module.exports = {
+  getPaidRevenueBetween,
   upsertPaymentForReservation,
   findByStripeSessionId,
   findByReservationId,

@@ -48,10 +48,6 @@ function toReservationDetailDto(doc) {
   return { ...toReservationDto(doc), client };
 }
 
-module.exports = {
-  toReservationDto,
-  toCalendarEventDto,
-  toReservationDetailDto,
 function toQrDto(reservation, qrStatus, image) {
   if (!reservation) return null;
   return {
@@ -109,7 +105,10 @@ function toClientReservationListDto(docs, now = new Date()) {
 
 module.exports = {
   toReservationDto,
+  toCalendarEventDto,
+  toReservationDetailDto,
   toQrDto,
+  computeQrStatus,
   toClientReservationItemDto,
   toClientReservationListDto,
 };

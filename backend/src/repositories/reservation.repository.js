@@ -43,6 +43,8 @@ async function getConfirmedInRange(start, end, roomId) {
 
 async function getSpaces(roomId) {
   return Space.find(roomId ? { _id: roomId } : {}).lean();
+}
+
 async function findById(id) {
   return Reservation.findById(id);
 }
@@ -109,6 +111,8 @@ async function findActiveBySpaceAndRange(spaceId, spaceType, from, to, now = new
 // G2 — single reservation with its client populated, for the manager calendar's detail popup
 async function findDetailById(id) {
   return Reservation.findById(id).populate('client_id', 'first_name last_name email phone');
+}
+
 async function countFutureActiveBySpace(spaceId, now = new Date()) {
   return Reservation.countDocuments({
     space_id: spaceId,
