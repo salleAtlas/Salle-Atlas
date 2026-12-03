@@ -6,6 +6,7 @@ const openSpaceRoutes = require('./openSpace.routes');
 const operatingHoursRoutes = require('./operatingHours.routes');
 const durationLimitsRoutes = require('./durationLimits.routes');
 const scannerRoutes = require('./scanner.routes');
+const calendarRoutes = require('./calendar.routes');
 
 // Public manager auth routes
 router.use('/', authRoutes);
@@ -23,9 +24,12 @@ router.use('/operating-hours', operatingHoursRoutes);
 router.use('/duration-limits', durationLimitsRoutes);
 router.use('/', scannerRoutes);
 
+// G2 + G3: mounted at '/' (not '/calendar') because its routes span
+// /manager/calendar/..., /manager/api/rooms/:id/reservations and /manager/reservations/:id
+router.use('/', calendarRoutes);
+
 // Wave 2 & 3 manager modules mounted by subsequent PRs:
 // router.use('/rooms', roomRoutes);
-// router.use('/calendar', calendarRoutes);
 // router.use('/dashboard', dashboardRoutes);
 
 module.exports = router;

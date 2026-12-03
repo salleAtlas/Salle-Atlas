@@ -73,6 +73,20 @@ async function createPending(data) {
   return Reservation.create(data);
 }
 
+// G2/G3 — every active reservation for one space within [from, to), oldest first, for calendar rendering
+async function findActiveBySpaceAndRange(spaceId, spaceType, from, to, now = new Date()) {
+  return Reservation.find({
+    space_id: spaceId,
+    space_type: spaceType,
+    ...activeOverlapFilter(from, to, now),
+  }).sort({ start_time: 1 });
+}
+
+// G2 — single reservation with its client populated, for the manager calendar's detail popup
+async function findDetailById(id) {
+  return Reservation.findById(id).populate('client_id', 'first_name last_name email phone');
+}
+
 module.exports = {
   sumOverlappingActivePeople,
   consumeQr,
@@ -81,4 +95,6 @@ module.exports = {
   findSpaceById,
   existsByReferenceCode,
   createPending,
+  findActiveBySpaceAndRange,
+  findDetailById,
 };
