@@ -1,0 +1,95 @@
+<section class="my-reservations-page">
+  <header class="page-header">
+    <div>
+      <h1>My Reservations</h1>
+      <p class="subtitle">Track your confirmed bookings and access your QR entry passes.</p>
+    </div>
+    <a mat-flat-button color="primary" routerLink="/search">
+      <mat-icon>add</mat-icon>
+      New Booking
+    </a>
+  </header>
+
+  <mat-tab-group [selectedIndex]="selectedTabIndex" (selectedIndexChange)="onTabChange($event)">
+    <mat-tab label="Upcoming"></mat-tab>
+    <mat-tab label="Past"></mat-tab>
+  </mat-tab-group>
+
+  @if (isLoading) {
+    <div class="state-box">
+      <mat-spinner diameter="40"></mat-spinner>
+    </div>
+  } @else if (errorMessage) {
+    <div class="error-banner" role="alert">
+      {{ errorMessage }}
+    </div>
+  } @else if (reservations.length === 0) {
+    <mat-card class="empty-card">
+      <mat-card-content class="empty-content">
+        <mat-icon class="empty-icon">event_busy</mat-icon>
+        @if (activeTab === 'upcoming') {
+          <h2>No upcoming reservations</h2>
+          <p>You do not have any upcoming confirmed bookings yet.</p>
+          <a mat-flat-button color="primary" routerLink="/search">Find a Space</a>
+        } @else {
+          <h2>No past reservations</h2>
+          <p>Your completed and past bookings will appear here.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  } @else {
+    <div class="reservations-grid">
+      @for (res of reservations; track res._id) {
+        <mat-card class="reservation-card">
+          <mat-card-header>
+            <mat-card-title>{{ getSpaceName(res) }}</mat-card-title>
+            <mat-card-subtitle>Ref: {{ res.reference_code }}</mat-card-subtitle>
+          </mat-card-header>
+
+          <mat-card-content class="card-body">
+            <div class="badges-row">
+              <span class="type-badge">{{ getSpaceTypeLabel(res.space_type) }}</span>
+              <span
+                class="qr-chip"
+                [class.qr-valid]="res.qr_status === 'VALID' || !res.qr_status"
+                [class.qr-used]="res.qr_status === 'USED'"
+                [class.qr-expired]="res.qr_status === 'EXPIRED'"
+              >
+                {{ getQrStatusLabel(res.qr_status) }}
+              </span>
+            </div>
+
+            <div class="info-list">
+              <div class="info-item">
+                <mat-icon>calendar_today</mat-icon>
+                <span>{{ res.date }}</span>
+              </div>
+              <div class="info-item">
+                <mat-icon>schedule</mat-icon>
+                <span>
+                  {{ res.start_time | date: 'HH:mm' : 'UTC' }} –
+                  {{ res.end_time | date: 'HH:mm' : 'UTC' }}
+                </span>
+              </div>
+              <div class="info-item">
+                <mat-icon>group</mat-icon>
+                <span>{{ res.number_of_people }} {{ res.number_of_people === 1 ? 'person' : 'people' }}</span>
+              </div>
+              <div class="info-item total">
+                <mat-icon>payments</mat-icon>
+                <span>{{ res.total_amount }} DT</span>
+              </div>
+            </div>
+          </mat-card-content>
+
+          <mat-card-actions align="end">
+            <a mat-stroked-button color="primary" [routerLink]="['/reservations', res._id]">
+              <mat-icon>qr_code_2</mat-icon>
+              View Details &amp; QR
+            </a>
+          </mat-card-actions>
+        </mat-card>
+      }
+    </div>
+  }
+</section>

@@ -1,4 +1,4 @@
-const { CreateReservationDto } = require('../../dtos/reservation.dto');
+const { CreateReservationDto, ListClientReservationsDto } = require('../../dtos/reservation.dto');
 const reservationService = require('../../services/reservation.service');
 const qrService = require('../../services/qr.service');
 
@@ -10,6 +10,16 @@ async function createReservation(req, res, next) {
       client_id: req.user.id,
     });
     return res.status(201).json({ reservation });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function getMyReservations(req, res, next) {
+  try {
+    const dto = new ListClientReservationsDto(req.query);
+    const result = await reservationService.listClientReservations(req.user.id, dto);
+    return res.status(200).json(result);
   } catch (err) {
     return next(err);
   }
@@ -53,6 +63,7 @@ async function getQrPdf(req, res, next) {
 
 module.exports = {
   createReservation,
+  getMyReservations,
   getQr,
   getQrPng,
   getQrPdf,

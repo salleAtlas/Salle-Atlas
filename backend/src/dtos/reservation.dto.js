@@ -8,6 +8,14 @@ class CreateReservationDto {
   }
 }
 
+class ListClientReservationsDto {
+  constructor({ status } = {}) {
+    const normalized = status ? String(status).trim().toLowerCase() : 'upcoming';
+    this.status = normalized || 'upcoming';
+  }
+}
+
 module.exports = {
   CreateReservationDto,
+  ListClientReservationsDto,
 };

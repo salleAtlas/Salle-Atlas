@@ -11,8 +11,8 @@ const router = express.Router();
 router.use('/auth', authRoutes);
 router.use('/payments', paymentRoutes);
 
-router.get('/reservations/:id', authClient, paymentController.getReservationStatus);
 router.use('/reservations', reservationRoutes);
+router.get('/reservations/:id', authClient, paymentController.getReservationStatus);
 router.use('/', spaceRoutes);
 
 module.exports = router;
