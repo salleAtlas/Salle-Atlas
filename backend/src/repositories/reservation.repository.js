@@ -28,6 +28,9 @@ async function sumOverlappingActivePeople(spaceId, start, end, now = new Date())
 async function hasOverlappingActive(spaceId, start, end, now = new Date()) {
   const existing = await Reservation.exists({
     space_id: spaceId,
+async function findBookedRoomIdsInSlot(start, end, now = new Date()) {
+  return Reservation.distinct('space_id', {
+    space_type: 'room',
     start_time: { $lt: new Date(end) },
     end_time: { $gt: new Date(start) },
     $or: [
@@ -61,4 +64,5 @@ module.exports = {
   findSpaceById,
   existsByReferenceCode,
   createPending,
+  findBookedRoomIdsInSlot,
 };

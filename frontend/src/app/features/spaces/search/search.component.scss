@@ -1,0 +1,48 @@
+.search-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.search-card {
+  padding: 0.75rem;
+}
+
+.search-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.search-btn {
+  height: 56px;
+}
+
+.slot-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  color: #374151;
+  font-size: 0.95rem;
+}
+
+.midnight-warning {
+  color: #b45309;
+}
+
+.warning-text {
+  font-size: 0.85rem;
+}
+
+.error-banner {
+  margin-top: 1rem;
+  background-color: #fee2e2;
+  color: #b91c1c;
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
