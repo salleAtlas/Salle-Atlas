@@ -9,6 +9,24 @@ async function countByEquipmentId(equipmentId) {
   return Room.countDocuments({ equipments: equipmentId });
 }
 
+async function findAll() {
+  return Room.find().populate('equipments').sort({ name: 1 });
+}
+
+async function findById(id) {
+  return Room.findById(id).populate('equipments');
+}
+
+async function create(data) {
+  return Room.create(data);
+}
+
+async function updateById(id, data) {
+  return Room.findByIdAndUpdate(id, { $set: data }, { returnDocument: 'after', runValidators: true });
+}
+
+async function deleteById(id) {
+  return Room.findByIdAndDelete(id);
 async function findActiveExcludingIds(excludedIds = [], filters = {}) {
   const query = { space_type: 'room', is_active: true };
   if (excludedIds.length > 0) {
@@ -39,6 +57,11 @@ async function findActiveByIdWithEquipments(id) {
 module.exports = {
   findAllWithEquipments,
   countByEquipmentId,
+  findAll,
+  findById,
+  create,
+  updateById,
+  deleteById,
   findActiveExcludingIds,
   findActiveByIdWithEquipments,
 };

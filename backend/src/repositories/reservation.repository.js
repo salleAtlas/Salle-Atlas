@@ -59,11 +59,25 @@ async function findBookedRoomIdsInSlot(start, end, now = new Date()) {
   });
 }
 
+async function findById(id) {
+  return Reservation.findById(id);
+}
+
+async function saveQrToken(id, token) {
+  return Reservation.findByIdAndUpdate(id, { $set: { qr_token: token } }, { returnDocument: 'after' });
+}
+
+module.exports = {
+  sumOverlappingActivePeople,
+  countFutureActiveBySpace,
+  findById,
+  saveQrToken,
 module.exports = {
   sumOverlappingActivePeople,
   findById,
   confirmReservation,
   expireReservation,
   expirePendingReservations,
+  countFutureActiveBySpace,
   findBookedRoomIdsInSlot,
 };
