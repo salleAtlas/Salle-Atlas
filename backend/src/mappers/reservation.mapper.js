@@ -16,6 +16,42 @@ function toReservationDto(doc) {
   };
 }
 
+// G2/G3 — shapes a reservation as a FullCalendar event object
+function toCalendarEventDto(doc) {
+  return {
+    id: doc._id,
+    title: `${doc.reference_code} (${doc.number_of_people}p)`,
+    start: doc.start_time,
+    end: doc.end_time,
+    extendedProps: {
+      reference_code: doc.reference_code,
+      status: doc.status,
+      number_of_people: doc.number_of_people,
+    },
+  };
+}
+
+// G2 — single-reservation detail popup, with the client populated by the repository
+function toReservationDetailDto(doc) {
+  if (!doc) return null;
+  const client =
+    doc.client_id && typeof doc.client_id === 'object'
+      ? {
+          _id: doc.client_id._id,
+          first_name: doc.client_id.first_name,
+          last_name: doc.client_id.last_name,
+          email: doc.client_id.email,
+          phone: doc.client_id.phone,
+        }
+      : null;
+
+  return { ...toReservationDto(doc), client };
+}
+
+module.exports = {
+  toReservationDto,
+  toCalendarEventDto,
+  toReservationDetailDto,
 function toQrDto(reservation, qrStatus, image) {
   if (!reservation) return null;
   return {
