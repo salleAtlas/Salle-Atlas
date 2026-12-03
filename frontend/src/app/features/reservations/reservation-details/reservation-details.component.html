@@ -1,0 +1,23 @@
+<div style="max-width: 500px; margin: 32px auto;">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>Ma reservation</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (errorMessage) {
+        <p style="color: red;">{{ errorMessage }}</p>
+      }
+      @if (qr) {
+        <p>Date : {{ qr.date }}</p>
+        <p>De {{ qr.start_time | date: 'HH:mm' }} a {{ qr.end_time | date: 'HH:mm' }}</p>
+        <app-qr-display [image]="qr.image" [reference]="qr.reference_code" [status]="qr.qr_status"></app-qr-display>
+      }
+    </mat-card-content>
+    @if (qr) {
+      <mat-card-actions>
+        <button mat-raised-button color="primary" (click)="downloadPng()">Telecharger PNG</button>
+        <button mat-raised-button (click)="downloadPdf()">Telecharger PDF</button>
+      </mat-card-actions>
+    }
+  </mat-card>
+</div>
