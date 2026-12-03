@@ -51,5 +51,6 @@ module.exports = {
   saveQrToken,
 module.exports = {
   sumOverlappingActivePeople,
+  countFutureActiveBySpace,
   findBookedRoomIdsInSlot,
 };
