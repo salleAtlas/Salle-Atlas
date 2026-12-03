@@ -96,4 +96,88 @@ describe('SpaceService', () => {
     expect(req.request.method).toBe('GET');
     req.flush({ settings: mockSettings });
   });
+
+  it('getAvailableSpaces should serialize minCapacity, maxPrice, and comma-separated equipments when present', () => {
+    const mockResponse: AvailableSpacesResponse = {
+      slot: {
+        date: '2030-05-15',
+        start: '10:00',
+        end: '12:00',
+        duration: 2,
+        start_time: '2030-05-15T10:00:00.000Z',
+        end_time: '2030-05-15T12:00:00.000Z',
+      },
+      rooms: [],
+      open_space: null,
+    };
+
+    service
+      .getAvailableSpaces({
+        date: '2030-05-15',
+        start: '10:00',
+        duration: 2,
+        minCapacity: 4,
+        maxPrice: 25,
+        equipments: ['eq1', 'eq2'],
+      })
+      .subscribe((res) => {
+        expect(res).toEqual(mockResponse);
+      });
+
+    const req = httpTesting.expectOne(
+      (r) =>
+        r.url === `${environment.apiUrl}/spaces/available` &&
+        r.params.get('minCapacity') === '4' &&
+        r.params.get('maxPrice') === '25' &&
+        r.params.get('equipments') === 'eq1,eq2'
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush(mockResponse);
+  });
+
+  it('getAvailableSpaces should omit empty/null filter query params', () => {
+    const mockResponse: AvailableSpacesResponse = {
+      slot: {
+        date: '2030-05-15',
+        start: '10:00',
+        end: '12:00',
+        duration: 2,
+        start_time: '2030-05-15T10:00:00.000Z',
+        end_time: '2030-05-15T12:00:00.000Z',
+      },
+      rooms: [],
+      open_space: null,
+    };
+
+    service
+      .getAvailableSpaces({
+        date: '2030-05-15',
+        start: '10:00',
+        duration: 2,
+        minCapacity: null,
+        maxPrice: null,
+        equipments: [],
+      })
+      .subscribe();
+
+    const req = httpTesting.expectOne((r) => r.url === `${environment.apiUrl}/spaces/available`);
+    expect(req.request.params.has('minCapacity')).toBeFalse();
+    expect(req.request.params.has('maxPrice')).toBeFalse();
+    expect(req.request.params.has('equipments')).toBeFalse();
+    req.flush(mockResponse);
+  });
+
+  it('getActiveEquipments should send GET /api/equipments', () => {
+    const mockEquipments = [
+      { _id: 'eq1', name: 'Ecran', icon: 'bi-tv', description: '', is_active: true },
+    ];
+
+    service.getActiveEquipments().subscribe((res) => {
+      expect(res.equipments).toEqual(mockEquipments);
+    });
+
+    const req = httpTesting.expectOne(`${environment.apiUrl}/equipments`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ equipments: mockEquipments });
+  });
 });

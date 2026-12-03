@@ -9,12 +9,21 @@ async function countByEquipmentId(equipmentId) {
   return Room.countDocuments({ equipments: equipmentId });
 }
 
-async function findActiveExcludingIds(excludedIds = []) {
-  const filter = { space_type: 'room', is_active: true };
+async function findActiveExcludingIds(excludedIds = [], filters = {}) {
+  const query = { space_type: 'room', is_active: true };
   if (excludedIds.length > 0) {
-    filter._id = { $nin: excludedIds };
+    query._id = { $nin: excludedIds };
   }
-  return Room.find(filter)
+  if (filters.minCapacity !== undefined && filters.minCapacity !== null) {
+    query.capacity = { $gte: filters.minCapacity };
+  }
+  if (filters.maxPrice !== undefined && filters.maxPrice !== null) {
+    query.price_per_hour = { $lte: filters.maxPrice };
+  }
+  if (Array.isArray(filters.equipments) && filters.equipments.length > 0) {
+    query.equipments = { $all: filters.equipments };
+  }
+  return Room.find(query)
     .populate('equipments', 'name icon description is_active')
     .sort({ price_per_hour: 1 });
 }

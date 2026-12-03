@@ -14,6 +14,7 @@ describe('SearchComponent', () => {
   beforeEach(async () => {
     spaceServiceSpy = jasmine.createSpyObj('SpaceService', [
       'getPublicSettings',
+      'getActiveEquipments',
       'getAvailableSpaces',
     ]);
     spaceServiceSpy.getPublicSettings.and.returnValue(
@@ -28,6 +29,7 @@ describe('SearchComponent', () => {
         },
       })
     );
+    spaceServiceSpy.getActiveEquipments.and.returnValue(of({ equipments: [] }));
 
     await TestBed.configureTestingModule({
       imports: [SearchComponent],
@@ -117,5 +119,42 @@ describe('SearchComponent', () => {
     expect(component.isLoading).toBeFalse();
     expect(component.errorMessage).toBe('Requested slot is outside operating hours');
     expect(fixture.nativeElement.textContent).toContain('Requested slot is outside operating hours');
+  });
+
+  it('should trigger SpaceService.getAvailableSpaces with combined slot and filter parameters on onFiltersChange', () => {
+    const mockResponse: AvailableSpacesResponse = {
+      slot: {
+        date: '2030-05-15',
+        start: '10:00',
+        end: '12:00',
+        duration: 2,
+        start_time: '2030-05-15T10:00:00.000Z',
+        end_time: '2030-05-15T12:00:00.000Z',
+      },
+      rooms: [],
+      open_space: null,
+    };
+    spaceServiceSpy.getAvailableSpaces.and.returnValue(of(mockResponse));
+
+    component.searchForm.setValue({
+      date: '2030-05-15',
+      start: '10:00',
+      duration: 2,
+    });
+
+    component.onFiltersChange({
+      minCapacity: 6,
+      maxPrice: 30,
+      equipments: ['eq1', 'eq2'],
+    });
+
+    expect(spaceServiceSpy.getAvailableSpaces).toHaveBeenCalledWith({
+      date: '2030-05-15',
+      start: '10:00',
+      duration: 2,
+      minCapacity: 6,
+      maxPrice: 30,
+      equipments: ['eq1', 'eq2'],
+    });
   });
 });

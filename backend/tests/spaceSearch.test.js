@@ -378,3 +378,185 @@ describe('C1 - Search Available Spaces', () => {
     });
   });
 });
+
+describe('C3 - Combinable Search Filters & Active Equipments', () => {
+  afterEach(async () => {
+    await Promise.all([
+      Reservation.deleteMany({}),
+      Room.deleteMany({ space_type: 'room' }),
+      Equipment.deleteMany({}),
+    ]);
+  });
+
+  test('GET /api/equipments returns 200 with active equipments sorted alphabetically by name', async () => {
+    await Equipment.create([
+      { name: 'Webcam HD', icon: 'bi-camera-video', description: '4K cam', is_active: true },
+      { name: 'Audio Mixer', icon: 'bi-soundwave', description: 'Old mixer', is_active: false },
+      { name: 'Ecran 4K', icon: 'bi-tv', description: 'Large display', is_active: true },
+      { name: 'Tableau Blanc', icon: 'bi-easel', description: 'Whiteboard', is_active: true },
+    ]);
+
+    const res = await request(app).get('/api/equipments');
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.equipments).toHaveLength(3);
+    expect(res.body.equipments.map((e) => e.name)).toEqual([
+      'Ecran 4K',
+      'Tableau Blanc',
+      'Webcam HD',
+    ]);
+    expect(res.body.equipments.every((e) => e.is_active === true)).toBe(true);
+  });
+
+  test('GET /api/spaces/available rejects invalid filter params with 400', async () => {
+    const validId = new mongoose.Types.ObjectId().toString();
+    const invalidCases = [
+      '/api/spaces/available?date=2030-05-15&start=10:00&duration=2&minCapacity=0',
+      '/api/spaces/available?date=2030-05-15&start=10:00&duration=2&minCapacity=-2',
+      '/api/spaces/available?date=2030-05-15&start=10:00&duration=2&maxPrice=0',
+      '/api/spaces/available?date=2030-05-15&start=10:00&duration=2&maxPrice=-5',
+      '/api/spaces/available?date=2030-05-15&start=10:00&duration=2&equipments=not-a-valid-id',
+      `/api/spaces/available?date=2030-05-15&start=10:00&duration=2&equipments=${validId},bad-id`,
+    ];
+
+    for (const url of invalidCases) {
+      const res = await request(app).get(url);
+      expect(res.statusCode).toBe(400);
+      expect(typeof res.body.error).toBe('string');
+    }
+  });
+
+  describe('combinable filters accuracy (200)', () => {
+    let eqScreen;
+    let eqBoard;
+    let eqCamera;
+    let roomSmallCheap;
+    let roomMediumMid;
+    let roomLargeExpensive;
+    let openSpace;
+
+    beforeEach(async () => {
+      [eqScreen, eqBoard, eqCamera] = await Equipment.create([
+        { name: 'Ecran', icon: 'bi-tv', description: '', is_active: true },
+        { name: 'Tableau', icon: 'bi-easel', description: '', is_active: true },
+        { name: 'Webcam', icon: 'bi-camera', description: '', is_active: true },
+      ]);
+
+      [roomSmallCheap, roomMediumMid, roomLargeExpensive] = await Room.create([
+        {
+          name: 'Focus Pod',
+          description: 'Small room',
+          is_active: true,
+          capacity: 2,
+          price_per_hour: 10,
+          photos: [],
+          equipments: [eqScreen._id],
+        },
+        {
+          name: 'Atelier M',
+          description: 'Medium workshop room',
+          is_active: true,
+          capacity: 6,
+          price_per_hour: 20,
+          photos: [],
+          equipments: [eqScreen._id, eqBoard._id],
+        },
+        {
+          name: 'Grand Amphitheatre',
+          description: 'Large room',
+          is_active: true,
+          capacity: 15,
+          price_per_hour: 40,
+          photos: [],
+          equipments: [eqScreen._id, eqBoard._id, eqCamera._id],
+        },
+      ]);
+
+      openSpace = await OpenSpace.findOne();
+      // Occupy 20 seats of openSpace (total_seats=30 => remaining_seats=10)
+      await Reservation.create({
+        client_id: new mongoose.Types.ObjectId(),
+        space_id: openSpace._id,
+        reference_code: 'REF-C3-OS',
+        space_type: 'open_space',
+        date: '2030-05-15',
+        start_time: at('2030-05-15', '10:00'),
+        end_time: at('2030-05-15', '12:00'),
+        number_of_people: 20,
+        unit_price_snapshot: openSpace.price_per_hour_per_seat,
+        total_amount: 200,
+        status: ReservationStatus.CONFIRMED,
+        pending_expires_at: new Date(Date.now() - 60000),
+      });
+    });
+
+    test('minCapacity filters rooms and excludes open_space when remaining_seats < minCapacity', async () => {
+      const resPassOpenSpace = await request(app).get(
+        '/api/spaces/available?date=2030-05-15&start=10:00&duration=2&minCapacity=6'
+      );
+      expect(resPassOpenSpace.statusCode).toBe(200);
+      expect(resPassOpenSpace.body.rooms.map((r) => r.name)).toEqual([
+        roomMediumMid.name,
+        roomLargeExpensive.name,
+      ]);
+      expect(resPassOpenSpace.body.open_space).not.toBeNull();
+      expect(resPassOpenSpace.body.open_space.remaining_seats).toBe(10);
+
+      const resExcludeOpenSpace = await request(app).get(
+        '/api/spaces/available?date=2030-05-15&start=10:00&duration=2&minCapacity=12'
+      );
+      expect(resExcludeOpenSpace.statusCode).toBe(200);
+      expect(resExcludeOpenSpace.body.rooms.map((r) => r.name)).toEqual([
+        roomLargeExpensive.name,
+      ]);
+      expect(resExcludeOpenSpace.body.open_space).toBeNull();
+    });
+
+    test('maxPrice filters rooms and excludes open_space when price_per_hour_per_seat > maxPrice', async () => {
+      const resWithOpenSpace = await request(app).get(
+        '/api/spaces/available?date=2030-05-15&start=10:00&duration=2&maxPrice=20'
+      );
+      expect(resWithOpenSpace.statusCode).toBe(200);
+      expect(resWithOpenSpace.body.rooms.map((r) => r.name)).toEqual([
+        roomSmallCheap.name,
+        roomMediumMid.name,
+      ]);
+      expect(resWithOpenSpace.body.open_space).not.toBeNull();
+
+      const resWithoutOpenSpace = await request(app).get(
+        '/api/spaces/available?date=2030-05-15&start=10:00&duration=2&maxPrice=4'
+      );
+      expect(resWithoutOpenSpace.statusCode).toBe(200);
+      expect(resWithoutOpenSpace.body.rooms).toEqual([]);
+      expect(resWithoutOpenSpace.body.open_space).toBeNull();
+    });
+
+    test('equipments filter applies $all semantics on rooms and sets open_space to null', async () => {
+      const resComma = await request(app).get(
+        `/api/spaces/available?date=2030-05-15&start=10:00&duration=2&equipments=${eqScreen._id},${eqBoard._id}`
+      );
+      expect(resComma.statusCode).toBe(200);
+      expect(resComma.body.rooms.map((r) => r.name)).toEqual([
+        roomMediumMid.name,
+        roomLargeExpensive.name,
+      ]);
+      expect(resComma.body.open_space).toBeNull();
+
+      const resRepeated = await request(app).get(
+        `/api/spaces/available?date=2030-05-15&start=10:00&duration=2&equipments=${eqScreen._id}&equipments=${eqCamera._id}`
+      );
+      expect(resRepeated.statusCode).toBe(200);
+      expect(resRepeated.body.rooms.map((r) => r.name)).toEqual([roomLargeExpensive.name]);
+      expect(resRepeated.body.open_space).toBeNull();
+    });
+
+    test('combines minCapacity, maxPrice, and equipments simultaneously', async () => {
+      const res = await request(app).get(
+        `/api/spaces/available?date=2030-05-15&start=10:00&duration=2&minCapacity=5&maxPrice=25&equipments=${eqScreen._id},${eqBoard._id}`
+      );
+      expect(res.statusCode).toBe(200);
+      expect(res.body.rooms.map((r) => r.name)).toEqual([roomMediumMid.name]);
+      expect(res.body.open_space).toBeNull();
+    });
+  });
+});

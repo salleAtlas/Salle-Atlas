@@ -1,12 +1,14 @@
 const roomRepository = require('../repositories/room.repository');
 const openSpaceRepository = require('../repositories/openSpace.repository');
 const reservationRepository = require('../repositories/reservation.repository');
+const equipmentRepository = require('../repositories/equipment.repository');
 const settingService = require('./setting.service');
 const {
   toOpenSpaceDto,
   toRoomDto,
   toAvailableSpacesResponseDto,
 } = require('../mappers/space.mapper');
+const { toEquipmentListDto } = require('../mappers/equipment.mapper');
 
 function createHttpError(status, message) {
   return Object.assign(new Error(message), { status });
@@ -56,10 +58,15 @@ async function findAvailableSpaces(dto, now = new Date()) {
     openSpaceRepository.findSingleton(),
   ]);
 
-  const rooms = await roomRepository.findActiveExcludingIds(bookedRoomIds);
+  const rooms = await roomRepository.findActiveExcludingIds(bookedRoomIds, {
+    minCapacity: dto.minCapacity,
+    maxPrice: dto.maxPrice,
+    equipments: dto.equipments,
+  });
 
   let openSpaceDto = null;
-  if (openSpaceDoc && openSpaceDoc.is_active) {
+  const hasEquipmentFilter = Array.isArray(dto.equipments) && dto.equipments.length > 0;
+  if (openSpaceDoc && openSpaceDoc.is_active && !hasEquipmentFilter) {
     const taken = await reservationRepository.sumOverlappingActivePeople(
       openSpaceDoc._id,
       dto.start_time,
@@ -67,7 +74,10 @@ async function findAvailableSpaces(dto, now = new Date()) {
       now
     );
     const remainingSeats = Math.max(openSpaceDoc.total_seats - taken, 0);
-    if (remainingSeats > 0) {
+    const matchesMinCapacity = dto.minCapacity === null || remainingSeats >= dto.minCapacity;
+    const matchesMaxPrice =
+      dto.maxPrice === null || openSpaceDoc.price_per_hour_per_seat <= dto.maxPrice;
+    if (remainingSeats > 0 && matchesMinCapacity && matchesMaxPrice) {
       openSpaceDto = toOpenSpaceDto(openSpaceDoc, remainingSeats);
     }
   }
@@ -87,9 +97,15 @@ async function getPublicOperatingSettings() {
   return settingService.getSettings();
 }
 
+async function listActiveEquipments() {
+  const docs = await equipmentRepository.findActiveSorted();
+  return toEquipmentListDto(docs);
+}
+
 module.exports = {
   validateSearchSlot,
   findAvailableSpaces,
   getRoomDetails,
   getPublicOperatingSettings,
+  listActiveEquipments,
 };

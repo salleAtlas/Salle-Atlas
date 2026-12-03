@@ -29,8 +29,18 @@ async function getPublicSettings(req, res, next) {
   }
 }
 
+async function listActiveEquipments(req, res, next) {
+  try {
+    const equipments = await availabilityService.listActiveEquipments();
+    return res.status(200).json({ equipments });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getAvailableSpaces,
   getRoomDetails,
   getPublicSettings,
+  listActiveEquipments,
 };

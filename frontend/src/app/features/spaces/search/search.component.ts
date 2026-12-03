@@ -11,11 +11,17 @@ import { MatIconModule } from '@angular/material/icon';
 import {
   SpaceService,
   SearchSlot,
+  SearchSpacesParams,
   PublicOperatingSettings,
 } from '../../../core/services/space.service';
 import { Room } from '../../../core/models/room.model';
 import { OpenSpace } from '../../../core/models/open-space.model';
+import { Equipment } from '../../../core/models/equipment.model';
 import { SearchResultsComponent } from '../search-results/search-results.component';
+import {
+  SearchFiltersComponent,
+  SpaceFilters,
+} from '../../../shared/components/search-filters/search-filters.component';
 
 function getTomorrowUtcDate(): string {
   return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -33,6 +39,7 @@ function getTomorrowUtcDate(): string {
     MatSelectModule,
     MatButtonModule,
     MatIconModule,
+    SearchFiltersComponent,
     SearchResultsComponent,
   ],
   templateUrl: './search.component.html',
@@ -64,6 +71,12 @@ export class SearchComponent implements OnInit {
   rooms: Room[] = [];
   openSpace: OpenSpace | null = null;
   slot: SearchSlot | null = null;
+  equipments: Equipment[] = [];
+  activeFilters: SpaceFilters = {
+    minCapacity: null,
+    maxPrice: null,
+    equipments: [],
+  };
   isLoading = false;
   hasSearched = false;
   errorMessage = '';
@@ -84,7 +97,18 @@ export class SearchComponent implements OnInit {
       },
     });
 
+    this.spaceService.getActiveEquipments().subscribe({
+      next: ({ equipments }) => {
+        this.equipments = Array.isArray(equipments) ? equipments : [];
+      },
+      error: () => {
+        this.equipments = [];
+      },
+    });
+
     const qp = this.route.snapshot.queryParams;
+    this.activeFilters = this.parseFiltersFromQueryParams(qp);
+
     if (qp['date'] && qp['start'] && qp['duration']) {
       const parsedDuration = Number(qp['duration']);
       this.searchForm.patchValue({
@@ -112,6 +136,13 @@ export class SearchComponent implements OnInit {
     return endTotalMinutes !== null && endTotalMinutes >= 24 * 60;
   }
 
+  onFiltersChange(filters: SpaceFilters): void {
+    this.activeFilters = filters;
+    if (this.searchForm.valid) {
+      this.onSearch();
+    }
+  }
+
   onSearch(): void {
     if (this.searchForm.invalid) {
       this.searchForm.markAllAsTouched();
@@ -119,18 +150,36 @@ export class SearchComponent implements OnInit {
     }
 
     const { date, start, duration } = this.searchForm.value;
-    const params = {
+    const params: SearchSpacesParams = {
       date: String(date).trim(),
       start: String(start).trim(),
       duration: Number(duration),
     };
+    const queryParams: Record<string, string | number> = {
+      date: params.date,
+      start: params.start,
+      duration: params.duration,
+    };
+
+    if (this.activeFilters.minCapacity !== null && this.activeFilters.minCapacity > 0) {
+      params.minCapacity = this.activeFilters.minCapacity;
+      queryParams['minCapacity'] = this.activeFilters.minCapacity;
+    }
+    if (this.activeFilters.maxPrice !== null && this.activeFilters.maxPrice > 0) {
+      params.maxPrice = this.activeFilters.maxPrice;
+      queryParams['maxPrice'] = this.activeFilters.maxPrice;
+    }
+    if (this.activeFilters.equipments.length > 0) {
+      params.equipments = this.activeFilters.equipments;
+      queryParams['equipments'] = this.activeFilters.equipments.join(',');
+    }
 
     this.isLoading = true;
     this.errorMessage = '';
 
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: params,
+      queryParams,
       replaceUrl: true,
     });
 
@@ -172,5 +221,33 @@ export class SearchComponent implements OnInit {
       options.push(h);
     }
     return options.length > 0 ? options : [1, 2, 3, 4, 5, 6, 7, 8];
+  }
+
+  private parseFiltersFromQueryParams(qp: Record<string, unknown>): SpaceFilters {
+    const rawCap = Number(qp['minCapacity']);
+    const minCapacity = Number.isFinite(rawCap) && rawCap >= 1 ? Math.floor(rawCap) : null;
+
+    const rawPrice = Number(qp['maxPrice']);
+    const maxPrice = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null;
+
+    const rawEquip = qp['equipments'];
+    let equipments: string[] = [];
+    if (Array.isArray(rawEquip)) {
+      equipments = rawEquip
+        .flatMap((v) => String(v || '').split(','))
+        .map((s) => s.trim())
+        .filter(Boolean);
+    } else if (typeof rawEquip === 'string') {
+      equipments = rawEquip
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+
+    return {
+      minCapacity,
+      maxPrice,
+      equipments: [...new Set(equipments)].sort(),
+    };
   }
 }
