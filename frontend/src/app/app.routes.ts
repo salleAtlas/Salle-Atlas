@@ -63,6 +63,9 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/auth/reset-password/reset-password.component').then(
         (m) => m.ResetPasswordComponent
+      ),
+  },
+  {
     path: 'payment-success',
     canActivate: [authGuard],
     loadComponent: () =>
