@@ -74,6 +74,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'booking/confirm',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/booking/booking-confirm/booking-confirm.component').then(
+        (m) => m.BookingConfirmComponent
+      ),
+  },
+  {
     path: 'payment-success',
     canActivate: [authGuard],
     loadComponent: () =>
