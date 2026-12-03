@@ -1,0 +1,83 @@
+<section class="search-page">
+  <mat-card class="search-card">
+    <mat-card-header>
+      <mat-card-title>Find an Available Workspace</mat-card-title>
+      <mat-card-subtitle>
+        Operating hours: {{ settings.opening_time }} – {{ settings.closing_time }} (UTC)
+        &middot; Duration: {{ settings.min_duration_hours }}–{{ settings.max_duration_hours }}h
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form [formGroup]="searchForm" (ngSubmit)="onSearch()" class="search-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Date</mat-label>
+          <input matInput type="date" formControlName="date" />
+          @if (searchForm.get('date')?.hasError('required')) {
+            <mat-error>Date is required</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Start Time</mat-label>
+          <input matInput type="time" formControlName="start" />
+          @if (searchForm.get('start')?.hasError('required')) {
+            <mat-error>Start time is required</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Duration</mat-label>
+          <mat-select formControlName="duration">
+            @for (hours of durationOptions; track hours) {
+              <mat-option [value]="hours">{{ hours }} {{ hours === 1 ? 'hour' : 'hours' }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <button
+          mat-flat-button
+          color="primary"
+          type="submit"
+          class="search-btn"
+          [disabled]="isLoading || searchForm.invalid"
+        >
+          <mat-icon>search</mat-icon>
+          <span>Search</span>
+        </button>
+      </form>
+
+      @if (computedEndTime) {
+        <div class="slot-preview" [class.midnight-warning]="crossesMidnight">
+          <mat-icon>schedule</mat-icon>
+          <span>
+            Selected slot: <strong>{{ searchForm.get('start')?.value }} &rarr; {{ computedEndTime }}</strong>
+          </span>
+          @if (crossesMidnight) {
+            <span class="warning-text">(Exceeds 23:59 / crosses midnight — please adjust time)</span>
+          }
+        </div>
+      }
+
+      @if (errorMessage) {
+        <div class="error-banner" role="alert">
+          {{ errorMessage }}
+        </div>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <app-search-filters
+    [equipments]="equipments"
+    [initialFilters]="activeFilters"
+    (filtersChange)="onFiltersChange($event)"
+  ></app-search-filters>
+
+  <app-search-results
+    [rooms]="rooms"
+    [openSpace]="openSpace"
+    [slot]="slot"
+    [isLoading]="isLoading"
+    [hasSearched]="hasSearched"
+  ></app-search-results>
+</section>

@@ -33,10 +33,21 @@ async function getConfirmedInRange(start, end, roomId) {
 
 async function getSpaces(roomId) {
   return Space.find(roomId ? { _id: roomId } : {}).lean();
+async function findBookedRoomIdsInSlot(start, end, now = new Date()) {
+  return Reservation.distinct('space_id', {
+    space_type: 'room',
+    start_time: { $lt: new Date(end) },
+    end_time: { $gt: new Date(start) },
+    $or: [
+      { status: ReservationStatus.CONFIRMED },
+      { status: ReservationStatus.PENDING, pending_expires_at: { $gt: now } },
+    ],
+  });
 }
 
 module.exports = {
   sumOverlappingActivePeople,
   getConfirmedInRange,
   getSpaces,
+  findBookedRoomIdsInSlot,
 };
