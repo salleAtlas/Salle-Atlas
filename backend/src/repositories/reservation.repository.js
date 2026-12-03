@@ -1,4 +1,5 @@
 const Reservation = require('../models/reservation.model');
+const Space = require('../models/space.model');
 const Room = require('../models/room.model');
 const OpenSpace = require('../models/open_space.model');
 const { ReservationStatus } = require('../models/enums');
@@ -29,6 +30,19 @@ async function sumOverlappingActivePeople(spaceId, start, end, now = new Date())
   return taken;
 }
 
+async function getConfirmedInRange(start, end, roomId) {
+  const match = {
+    status: ReservationStatus.CONFIRMED,
+    start_time: { $gte: start, $lte: end },
+  };
+  if (roomId) {
+    match.space_id = roomId;
+  }
+  return Reservation.find(match).lean();
+}
+
+async function getSpaces(roomId) {
+  return Space.find(roomId ? { _id: roomId } : {}).lean();
 async function findById(id) {
   return Reservation.findById(id);
 }
@@ -130,6 +144,8 @@ async function findByIdPopulated(id) {
 
 module.exports = {
   sumOverlappingActivePeople,
+  getConfirmedInRange,
+  getSpaces,
   findById,
   findByIdPopulated,
   confirmReservation,

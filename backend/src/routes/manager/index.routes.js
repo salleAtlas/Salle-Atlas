@@ -5,6 +5,7 @@ const equipmentRoutes = require('./equipment.routes');
 const openSpaceRoutes = require('./openSpace.routes');
 const operatingHoursRoutes = require('./operatingHours.routes');
 const durationLimitsRoutes = require('./durationLimits.routes');
+const dashboardRoutes = require('./dashboard.routes');
 const roomRoutes = require('./room.routes');
 const scannerRoutes = require('./scanner.routes');
 
@@ -27,6 +28,6 @@ router.use('/rooms', roomRoutes);
 // Wave 2 & 3 manager modules mounted by subsequent PRs:
 router.use('/', scannerRoutes);
 // router.use('/calendar', calendarRoutes);
-// router.use('/dashboard', dashboardRoutes);
+router.use('/', dashboardRoutes);
 
 module.exports = router;
