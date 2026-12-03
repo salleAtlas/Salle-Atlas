@@ -93,6 +93,21 @@ async function createPendingReservation({ client_id, space_id, space_type, start
 }
 
 async function listClientReservations(clientId, dto, now = new Date()) {
+  if (dto?.from || dto?.to) {
+    if (!dto.from || !dto.to || Number.isNaN(dto.from.getTime()) || Number.isNaN(dto.to.getTime())) {
+      throw Object.assign(new Error('Both "from" and "to" must be valid ISO8601 dates'), { status: 400 });
+    }
+    if (dto.from.getTime() > dto.to.getTime()) {
+      throw Object.assign(new Error('"from" must be before or equal to "to"'), { status: 400 });
+    }
+    const docs = await reservationRepository.findClientConfirmedByRange(clientId, dto.from, dto.to);
+    return {
+      from: dto.from.toISOString(),
+      to: dto.to.toISOString(),
+      reservations: toClientReservationListDto(docs, now),
+    };
+  }
+
   const tab = dto?.status || 'upcoming';
   if (tab !== 'upcoming' && tab !== 'past') {
     throw Object.assign(new Error('status must be "upcoming" or "past"'), { status: 400 });

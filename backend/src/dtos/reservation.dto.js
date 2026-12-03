@@ -9,9 +9,11 @@ class CreateReservationDto {
 }
 
 class ListClientReservationsDto {
-  constructor({ status } = {}) {
-    const normalized = status ? String(status).trim().toLowerCase() : 'upcoming';
-    this.status = normalized || 'upcoming';
+  constructor({ status, from, to } = {}) {
+    const normalizedStatus = status ? String(status).trim().toLowerCase() : 'upcoming';
+    this.status = normalizedStatus || 'upcoming';
+    this.from = from ? new Date(String(from).trim()) : null;
+    this.to = to ? new Date(String(to).trim()) : null;
   }
 }
 

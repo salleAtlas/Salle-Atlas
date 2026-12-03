@@ -21,6 +21,12 @@ export interface MyReservationsResponse {
   reservations: ClientReservationItem[];
 }
 
+export interface MyReservationsRangeResponse {
+  from: string;
+  to: string;
+  reservations: ClientReservationItem[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReservationService {
   private http = inject(HttpClient);
@@ -29,5 +35,10 @@ export class ReservationService {
   getMyReservations(status: ReservationTab = 'upcoming'): Observable<MyReservationsResponse> {
     const params = new HttpParams().set('status', status);
     return this.http.get<MyReservationsResponse>(`${this.apiUrl}/reservations/me`, { params });
+  }
+
+  getMyReservationsByRange(from: string, to: string): Observable<MyReservationsRangeResponse> {
+    const params = new HttpParams().set('from', from).set('to', to);
+    return this.http.get<MyReservationsRangeResponse>(`${this.apiUrl}/reservations/me`, { params });
   }
 }

@@ -16,6 +16,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'my-calendar',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/reservations/my-calendar/my-calendar.component').then(
+        (m) => m.MyCalendarComponent
+      ),
+  },
+  {
     path: 'reservations/:id',
     canActivate: [authGuard],
     loadComponent: () =>

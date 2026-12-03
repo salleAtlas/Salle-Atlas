@@ -1,0 +1,116 @@
+<section class="my-calendar-page">
+  <header class="page-header">
+    <div>
+      <h1>My Reservations Calendar</h1>
+      <p class="subtitle">View your confirmed bookings by month or week.</p>
+    </div>
+    <div class="header-actions">
+      <a mat-stroked-button color="primary" routerLink="/my-reservations">
+        <mat-icon>view_list</mat-icon>
+        List View
+      </a>
+      <a mat-flat-button color="primary" routerLink="/search">
+        <mat-icon>add</mat-icon>
+        New Booking
+      </a>
+    </div>
+  </header>
+
+  <mat-card class="toolbar-card">
+    <div class="toolbar">
+      <div class="nav-group">
+        <button mat-icon-button type="button" aria-label="Previous period" (click)="previousPeriod()">
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <button mat-stroked-button type="button" (click)="goToToday()">Today</button>
+        <button mat-icon-button type="button" aria-label="Next period" (click)="nextPeriod()">
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+        <h2 class="period-label">{{ periodLabel }}</h2>
+      </div>
+
+      <mat-button-toggle-group
+        [value]="viewMode"
+        (change)="onViewModeChange($event.value)"
+        aria-label="Calendar view mode"
+      >
+        <mat-button-toggle value="month">Month</mat-button-toggle>
+        <mat-button-toggle value="week">Week</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+  </mat-card>
+
+  @if (isLoading) {
+    <div class="state-box">
+      <mat-spinner diameter="40"></mat-spinner>
+    </div>
+  } @else if (errorMessage) {
+    <div class="error-banner" role="alert">
+      {{ errorMessage }}
+    </div>
+  } @else if (viewMode === 'month') {
+    <div class="month-grid-wrap">
+      <div class="calendar-grid weekday-row">
+        @for (label of weekDayLabels; track label) {
+          <div class="weekday-cell">{{ label }}</div>
+        }
+      </div>
+      <div class="calendar-grid month-cells">
+        @for (day of days; track day.dateStr) {
+          <div
+            class="day-cell"
+            [class.outside-month]="!day.isCurrentMonth"
+            [class.today-cell]="day.isToday"
+          >
+            <div class="day-number">{{ day.dayNumber }}</div>
+            <div class="day-events">
+              @for (res of day.reservations; track res._id) {
+                <a class="event-pill" [routerLink]="['/reservations', res._id]">
+                  {{ res.start_time | date: 'HH:mm' : 'UTC' }} · {{ getSpaceName(res) }}
+                </a>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="week-grid">
+      @for (day of days; track day.dateStr; let idx = $index) {
+        <mat-card class="week-day-card" [class.today-cell]="day.isToday">
+          <mat-card-header>
+            <mat-card-title class="week-day-title">
+              {{ weekDayLabels[idx] }} {{ day.dayNumber }}
+            </mat-card-title>
+            <mat-card-subtitle>{{ day.dateStr }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content class="week-events">
+            @if (day.reservations.length === 0) {
+              <p class="no-events">No bookings</p>
+            } @else {
+              @for (res of day.reservations; track res._id) {
+                <a class="week-event-card" [routerLink]="['/reservations', res._id]">
+                  <div class="event-time">
+                    {{ res.start_time | date: 'HH:mm' : 'UTC' }} – {{ res.end_time | date: 'HH:mm' : 'UTC' }}
+                  </div>
+                  <div class="event-space">{{ getSpaceName(res) }}</div>
+                  <div class="event-meta">
+                    <span>{{ res.number_of_people }}p</span>
+                    <span
+                      class="qr-chip"
+                      [class.qr-valid]="res.qr_status === 'VALID' || !res.qr_status"
+                      [class.qr-used]="res.qr_status === 'USED'"
+                      [class.qr-expired]="res.qr_status === 'EXPIRED'"
+                    >
+                      {{ getQrStatusLabel(res.qr_status) }}
+                    </span>
+                  </div>
+                </a>
+              }
+            }
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  }
+</section>
