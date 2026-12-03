@@ -24,6 +24,11 @@ async function countFutureActiveBySpace(spaceId) {
   return Reservation.countDocuments({
     space_id: spaceId,
     end_time: { $gt: now },
+async function findBookedRoomIdsInSlot(start, end, now = new Date()) {
+  return Reservation.distinct('space_id', {
+    space_type: 'room',
+    start_time: { $lt: new Date(end) },
+    end_time: { $gt: new Date(start) },
     $or: [
       { status: ReservationStatus.CONFIRMED },
       { status: ReservationStatus.PENDING, pending_expires_at: { $gt: now } },
@@ -34,4 +39,5 @@ async function countFutureActiveBySpace(spaceId) {
 module.exports = {
   sumOverlappingActivePeople,
   countFutureActiveBySpace,
+  findBookedRoomIdsInSlot,
 };

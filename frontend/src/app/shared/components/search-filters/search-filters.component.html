@@ -1,0 +1,35 @@
+<mat-card class="filters-card">
+  <mat-card-content>
+    <form [formGroup]="filterForm" class="filters-form">
+      <mat-form-field appearance="outline">
+        <mat-label>Min Capacity</mat-label>
+        <input matInput type="number" min="1" formControlName="minCapacity" placeholder="Any" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Max Price (DT/h)</mat-label>
+        <input matInput type="number" min="1" formControlName="maxPrice" placeholder="Any" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Equipments</mat-label>
+        <mat-select formControlName="equipments" multiple>
+          @for (eq of equipments; track eq._id) {
+            <mat-option [value]="eq._id">{{ eq.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <button
+        mat-stroked-button
+        type="button"
+        class="reset-btn"
+        [disabled]="!hasActiveFilters"
+        (click)="resetFilters()"
+      >
+        <mat-icon>filter_alt_off</mat-icon>
+        <span>Reset Filters</span>
+      </button>
+    </form>
+  </mat-card-content>
+</mat-card>

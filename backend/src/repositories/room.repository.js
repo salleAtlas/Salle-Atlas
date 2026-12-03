@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Room = require('../models/room.model');
 
 async function findAllWithEquipments() {
@@ -26,6 +27,31 @@ async function updateById(id, data) {
 
 async function deleteById(id) {
   return Room.findByIdAndDelete(id);
+async function findActiveExcludingIds(excludedIds = [], filters = {}) {
+  const query = { space_type: 'room', is_active: true };
+  if (excludedIds.length > 0) {
+    query._id = { $nin: excludedIds };
+  }
+  if (filters.minCapacity !== undefined && filters.minCapacity !== null) {
+    query.capacity = { $gte: filters.minCapacity };
+  }
+  if (filters.maxPrice !== undefined && filters.maxPrice !== null) {
+    query.price_per_hour = { $lte: filters.maxPrice };
+  }
+  if (Array.isArray(filters.equipments) && filters.equipments.length > 0) {
+    query.equipments = { $all: filters.equipments };
+  }
+  return Room.find(query)
+    .populate('equipments', 'name icon description is_active')
+    .sort({ price_per_hour: 1 });
+}
+
+async function findActiveByIdWithEquipments(id) {
+  if (!mongoose.Types.ObjectId.isValid(id)) return null;
+  return Room.findOne({ _id: id, space_type: 'room', is_active: true }).populate(
+    'equipments',
+    'name icon description is_active'
+  );
 }
 
 module.exports = {
@@ -36,4 +62,6 @@ module.exports = {
   create,
   updateById,
   deleteById,
+  findActiveExcludingIds,
+  findActiveByIdWithEquipments,
 };
